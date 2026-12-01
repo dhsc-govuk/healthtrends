@@ -1,7 +1,44 @@
 #------------------------------------------------------------------------------#
+#' Delete the spotlight chart SVGs for an area
+#'
+#' `delete_spotlight_svgs()` deletes the chart images that `spotlight_chart()`
+#' saves while the summary page renders. The charts are embedded in the
+#' rendered HTML, so the SVG files are not needed once the page is made.
+#'
+#' Only files named `<Area_name>_<IndicatorID>_<Sex>.svg` are deleted, matching
+#' the names `spotlight_chart()` gives them. The area name is matched as plain
+#' text, and the indicator ID must follow it, so deleting "North East" does not
+#' touch "North East Lincolnshire" files, and names with punctuation (e.g.
+#' "St. Helens") are handled safely.
+#'
+#' @param area_name character, name of the area whose charts should be deleted
+#' @param images_dir character, folder the charts are saved in
+#' @return invisibly, character vector of the deleted file paths
+#' @noRd
+delete_spotlight_svgs <- function(area_name,
+                                  images_dir = "healthtrendsfiles/Images") {
+  prefix <- paste0(str_replace_all(area_name, " ", "_"), "_")
+
+  svg_files <- list.files(images_dir, pattern = "\\.svg$")
+
+  # file name must start with the area prefix, followed by the indicator ID
+  after_prefix <- substring(svg_files, nchar(prefix) + 1)
+  is_area_chart <- startsWith(svg_files, prefix) &
+    grepl("^[0-9]+_", after_prefix)
+
+  to_delete <- file.path(images_dir, svg_files[is_area_chart])
+  unlink(to_delete)
+
+  invisible(to_delete)
+}
+
+
+#------------------------------------------------------------------------------#
 #' Create summary page with try catch
 #'
-#' `try_catch_summary_page()` generates the summary page with error handling
+#' `try_catch_summary_page()` generates the summary page with error handling.
+#' The spotlight chart SVGs made for the page are deleted afterwards, whether
+#' or not the render succeeds.
 #'
 #' @param area_code character, area code of chosen area for page
 #' @param area_name character, name of chosen area of the page
@@ -63,7 +100,10 @@ try_catch_summary_page <- function(area_code,
     error = function(e) {
       error_row <- c("Summary", area_code, as.character(e))
       error_row
-    }
+    },
+    # The charts are embedded in the HTML, so the SVG files are no longer
+    # needed. Delete them even if the render failed.
+    finally = delete_spotlight_svgs(area_name)
   )
 }
 
