@@ -43,7 +43,7 @@ get_raw_data <- function(own_prof_all,
     path = api_url
   )
 
-  # return data if data has been pulled back for all inds ----------------------
+  # return data if data has been pulled back for all indicators ----------------------
   if (length(indicators) == length(unique(initial_data$IndicatorID))) {
     # create empty other_prof if not other profs were used
     other_prof <- own_prof_all[0, ]
@@ -56,7 +56,7 @@ get_raw_data <- function(own_prof_all,
     )
   }
 
-  # continue if data has not been pulled back for all inds ---------------------
+  # continue if data has not been pulled back for all indicators ---------------------
 
   # get missing data
   missing_data_list <- fetch_missing_data(own_prof_all = own_prof_all,
@@ -113,10 +113,10 @@ fetch_missing_data <- function(own_prof_all,
   )
 
   # Get missing data for area using other profiles -----------------------------
-  missing_inds <- get_missing_inds(indicators, initial_data)
-  other_prof <- find_other_profile(missing_inds, areatypeid)
+  missing_indicators <- get_missing_indicators(indicators, initial_data)
+  other_prof <- find_other_profile(missing_indicators, areatypeid)
 
-  # if inds with missing data have been found in other profiles, get data
+  # if indicators with missing data have been found in other profiles, get data
   if (nrow(other_prof) > 0) {
     missing_df  <- fingertipsR::fingertips_data(
       IndicatorID = other_prof$IndicatorID,
@@ -132,13 +132,13 @@ fetch_missing_data <- function(own_prof_all,
 
   # check if any indicators are still missing ----------------------------------
   if (nrow(missing_df) > 0) {
-    if (length(missing_inds) != length(unique(missing_df$IndicatorID))) {
-      missing_inds_2 <- get_missing_inds(missing_inds, missing_df)
+    if (length(missing_indicators) != length(unique(missing_df$IndicatorID))) {
+      still_missing_indicators <- get_missing_indicators(missing_indicators, missing_df)
       warning(paste0(
         "Indicators missing at AreaTypeID ",
         areatypeid,
         " level: ",
-        paste(missing_inds_2, collapse = ", ")
+        paste(still_missing_indicators, collapse = ", ")
       ),
       call. = FALSE)
     }

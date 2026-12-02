@@ -26,7 +26,7 @@ spotlight_details_england <- spotlight_details_data |>
 test_that("spotlight_chart creates an SVG file", {
   file <- spotlight_chart(
     spotlight_data = spotlight_details_persons,
-    spotlight_ind = 90362,
+    spotlight_indicator = 90362,
     area_name = "South East"
   )
 
@@ -39,7 +39,7 @@ test_that("spotlight_chart creates an SVG file", {
 test_that("spotlight_chart returns correct file naming structure", {
   file <- spotlight_chart(
     spotlight_data = spotlight_details_persons,
-    spotlight_ind = 90362,
+    spotlight_indicator = 90362,
     area_name = "South East"
   )
 
@@ -60,7 +60,7 @@ test_that("spotlight_chart handles percentage unit branch", {
   expect_no_error(
     spotlight_chart(
       spotlight_details_persons,
-      spotlight_ind = 90362,
+      spotlight_indicator = 90362,
       area_name = "South East"
     )
   )

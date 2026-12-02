@@ -127,7 +127,7 @@ find_other_profile <- function(indicators, areatypeid) {
   # get api address from config
   api_url <- config::get(value = "api_url", config = "production")
 
-  # find which profile contains data for missing inds
+  # find which profile contains data for missing indicators
   other_prof <- fingertipsR::get_fingertips_api(
     paste0(
       api_url,
@@ -157,12 +157,15 @@ find_other_profile <- function(indicators, areatypeid) {
     return(other_prof)
   }
 
-  # retrieve profile name for each indicator
-  profs <- other_prof |>
+  # retrieve profile name for each indicator (list is named by indicator ID)
+  profile_names <- other_prof |>
     map(\(x) pluck(x, "ProfileName", 1)) |>
-    utils::stack() |>
-    mutate(IndicatorID = as.numeric(as.character(.data$ind))) |>
-    select(!"ind")
+    compact()
+
+  profs <- tibble(
+    values = as.character(unlist(profile_names, use.names = FALSE)),
+    IndicatorID = as.numeric(names(profile_names))
+  )
 
   # find details for each profile
   prof_key <- fingertipsR::get_fingertips_api(paste0(api_url, "profiles")) |>
@@ -276,7 +279,7 @@ correct_superseded_codes <- function(area_codes) {
 #'
 #' @return A vector of indicator IDs that are missing from `df`.
 #' @noRd
-get_missing_inds <- function(indicators, df) {
+get_missing_indicators <- function(indicators, df) {
   missing_vals <- !indicators %in% unique(df$IndicatorID)
   indicators[missing_vals]
 }
@@ -297,7 +300,7 @@ get_missing_inds <- function(indicators, df) {
 #' @return dataframe of indicators with fewer than tp_threshold time points
 #' @noRd
 tp_threshold_check <- function(data, tp_area_codes, tp_threshold) {
-  below_threshold_inds <- data |>
+  below_threshold_indicators <- data |>
     group_by(
       .data$IndicatorID,
       .data$AreaName,
@@ -311,7 +314,7 @@ tp_threshold_check <- function(data, tp_area_codes, tp_threshold) {
     filter(.data$AreaCode %in% tp_area_codes) |>
     filter(n < tp_threshold)
 
-  below_threshold_inds
+  below_threshold_indicators
 }
 
 
@@ -330,7 +333,7 @@ tp_threshold_check <- function(data, tp_area_codes, tp_threshold) {
 #' @return dataframe of indicators with fewer than na_threshold non-na values
 #' @noRd
 na_threshold_check <- function(data, na_area_codes, na_threshold) {
-  below_na_threshold_inds <- data |>
+  below_na_threshold_indicators <- data |>
     group_by(
       .data$IndicatorID,
       .data$AreaName,
@@ -344,7 +347,7 @@ na_threshold_check <- function(data, na_area_codes, na_threshold) {
     filter(.data$AreaCode %in% na_area_codes) |>
     filter(non_na < na_threshold)
 
-  below_na_threshold_inds
+  below_na_threshold_indicators
 }
 
 #------------------------------------------------------------------------------#
@@ -459,7 +462,7 @@ select_tp <- function(data, tp_threshold) {
       filter(n() == 1) |>
       ungroup()
 
-    # for remaining inds, select those with the minimum year range
+    # for remaining indicators, select those with the minimum year range
     single_yearrange <- multiple |>
       group_by(.data$IndicatorID) |>
       filter(n() > 1) |>
@@ -579,11 +582,11 @@ complete_trend <- function(indicators, tp_threshold) {
 #' if available. If not populated, it returns the original indicator name
 #'
 #' @param all_meta list, metadata file for all indicators
-#' @param ind numeric, indicator ID
+#' @param indicator numeric, indicator ID
 #' @return character string, new indicator name
 #' @noRd
-get_simple_name <- function(all_meta, ind) {
-  meta <- all_meta[[as.character(ind)]]
+get_simple_name <- function(all_meta, indicator) {
+  meta <- all_meta[[as.character(indicator)]]
 
   if ("SimpleName" %in% names(meta$Descriptive)) {
     name <- meta$Descriptive$SimpleName
@@ -625,14 +628,14 @@ fingertips_link <- function(data, data_name) {
     ) |>
     distinct()
 
-  # pull start of url from the API for all ind profiles (returns list)
+  # pull start of url from the API for all indicator profiles (returns list)
   url_prof_list <- fingertipsR::get_fingertips_api(paste0(
     api_url,
     "profiles_containing_indicators?indicator_ids=",
     paste0(unique(distinct_link_df$IndicatorID), collapse = "%2C%20")
   ))
 
-  # all inds and their profiles
+  # all indicators and their profiles
   url_prof_df <- list_rbind(url_prof_list, names_to = "IndicatorID") |>
     mutate(IndicatorID = as.numeric(.data$IndicatorID)) |>
     rename(TrendURL = "Url")
@@ -713,19 +716,19 @@ fingertips_link <- function(data, data_name) {
 #' columns for profiles within the passed in dataframe
 #'
 #' @param data dataframe, must contain OwnerProfileUrlKey column
-#' @param ind_df dataframe, must contain IndicatorID and ProfileID columns
+#' @param indicator_df dataframe, must contain IndicatorID and ProfileID columns
 #' @return dataframe with profile url and lower case name columns
 #' @noRd
-profile_link <- function(data, ind_df) {
+profile_link <- function(data, indicator_df) {
   # get api address from config
   api_url <- config::get(value = "api_url", config = "production")
   # select profiles used in HtiE
-  ind_id <- data |>
+  indicator_ids <- data |>
     pull(.data$IndicatorID) |>
     unique()
 
-  profile_id <- ind_df |>
-    filter(.data$IndicatorID %in% ind_id) |>
+  profile_id <- indicator_df |>
+    filter(.data$IndicatorID %in% indicator_ids) |>
     select("IndicatorID", "ProfileId")
 
   # get profile info
@@ -875,11 +878,11 @@ lowercase_except_acronyms <- function(text) {
 #' if available. If not populated, it returns the original indicator definition
 #'
 #' @param all_meta list, metadata file for all indicators
-#' @param ind numeric, indicator ID
+#' @param indicator numeric, indicator ID
 #' @return character string, new indicator definition
 #' @noRd
-get_simple_definition <- function(all_meta, ind) {
-  meta <- all_meta[[as.character(ind)]]
+get_simple_definition <- function(all_meta, indicator) {
+  meta <- all_meta[[as.character(indicator)]]
 
   if ("SimpleDefinition" %in% names(meta$Descriptive)) {
     definition <- meta$Descriptive$SimpleDefinition
@@ -906,16 +909,16 @@ get_indicator_csv <- function(as_df = TRUE) {
     rlang::abort(message = "`as_df` must be a single TRUE or FALSE value.")
   }
 
-  ind_file_path <- config::get(value = "indicator_spec", config = "production")
+  indicator_file_path <- config::get(value = "indicator_spec", config = "production")
 
-  if (!file.exists(ind_file_path)) {
+  if (!file.exists(indicator_file_path)) {
     rlang::abort(paste0(
       "Indicator specification file does not exist: ",
-      ind_file_path
+      indicator_file_path
     ))
   }
 
-  indicator_df <- readr::read_csv(ind_file_path, show_col_types = FALSE)
+  indicator_df <- readr::read_csv(indicator_file_path, show_col_types = FALSE)
 
   if (nrow(indicator_df) == 0) {
     rlang::warn("The indicator CSV contains no rows.")
@@ -999,7 +1002,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
     c("E06", "E08", "E09", "E10") ~ "UTLA"
   )
 
-  inds_geog <- readr::read_rds(data_file) |>
+  indicators_geog <- readr::read_rds(data_file) |>
     dplyr::select("IndicatorID", "AreaCode") |>
     dplyr::mutate(AreaType = recode_values(
       str_sub(.data$AreaCode, 1, 3),
@@ -1014,11 +1017,11 @@ get_indicators <- function(data_file = "health_trends_data.rds",
     select("IndicatorID", "TopicName")
 
   if (topic_names) {
-    inds_geog |>
+    indicators_geog |>
       dplyr::pull(.data$TopicName) |>
       unique()
   } else {
-    inds_geog
+    indicators_geog
   }
 }
 
@@ -1123,17 +1126,17 @@ get_spotlight_df <- function(all_data, area_code, spotlight) {
 #------------------------------------------------------------------------------#
 #' Retrieve number of sexes per indicator
 #'
-#' `ind_n_sex` retrieves the number of sexes per indicator
+#' `indicator_n_sex` retrieves the number of sexes per indicator
 #'
-#' @param ind numeric, indicator ID
+#' @param indicator numeric, indicator ID
 #' @param all_data dataframe, all indicator data
 #' @return numeric, number of sexes per indicator
 #' @noRd
-ind_n_sex <- function(ind, all_data) {
-  ind_data <- all_data |>
-    filter(.data$IndicatorID %in% ind)
+indicator_n_sex <- function(indicator, all_data) {
+  indicator_data <- all_data |>
+    filter(.data$IndicatorID %in% indicator)
 
-  sex_labels <- ind_data |>
+  sex_labels <- indicator_data |>
     distinct(.data$Sex) |>
     pull(.data$Sex)
 
@@ -1147,26 +1150,26 @@ ind_n_sex <- function(ind, all_data) {
 #'
 #' `data_table` produces the data table for an indicator on the details page
 #'
-#' @param ind_data dataframe, indicator data for England or England and area
+#' @param indicator_data dataframe, indicator data for England or England and area
 #' @param area_code character string, name of selected area
 #' @param area_name  character string, area code of selected area
 #' @param n_sex numeric, number of sexes for indicator
 #' @return dataframe, data table to present on the details page
 #' @noRd
-data_table <- function(ind_data, area_code, area_name, n_sex) {
+data_table <- function(indicator_data, area_code, area_name, n_sex) {
   # remove leading and/or trailing NAs
-  ind_data <- ind_data |>
+  indicator_data <- indicator_data |>
     # find the earliest and latest time across all areas where `value` is not
     # NA
     mutate(
-      first_non_na_time = min(.data$TimeperiodSortable[!is.na(ind_data$Value)], na.rm = TRUE),
+      first_non_na_time = min(.data$TimeperiodSortable[!is.na(indicator_data$Value)], na.rm = TRUE),
       last_non_na_time = max(.data$TimeperiodSortable[!is.na(.data$Value)], na.rm = TRUE)
     ) |>
     filter((.data$TimeperiodSortable >= .data$first_non_na_time) &
              (.data$TimeperiodSortable <= .data$last_non_na_time)) |>
     select(-c("first_non_na_time", "last_non_na_time"))
 
-  ind_data <- ind_data |>
+  indicator_data <- indicator_data |>
     mutate(
       Value = formatC(
         as.numeric(.data$Value),
@@ -1190,7 +1193,7 @@ data_table <- function(ind_data, area_code, area_name, n_sex) {
 
   # get columns for table depending on whether there are multiple sexes
   if (n_sex == 2) {
-    table <- ind_data |>
+    table <- indicator_data |>
       filter(.data$AreaCode %in% area_code) |>
       select("Timeperiod", "Value", "Sex") |>
       pivot_wider(names_from = "Sex", values_from = "Value")
@@ -1201,7 +1204,7 @@ data_table <- function(ind_data, area_code, area_name, n_sex) {
       names(table)
     )
   } else {
-    table <- ind_data |>
+    table <- indicator_data |>
       filter(.data$AreaCode %in% area_code) |>
       select(
         "Timeperiod",
@@ -1226,7 +1229,7 @@ data_table <- function(ind_data, area_code, area_name, n_sex) {
 
   # Add on England value if region data
   if (!(area_code == "E92000001")) {
-    eng_df <- ind_data |>
+    eng_df <- indicator_data |>
       filter(.data$AreaCode == "E92000001") |>
       select("Timeperiod", "Value", "Sex") |>
       mutate(Timeperiod = as.character(.data$Timeperiod)) |>
@@ -1421,13 +1424,13 @@ format_definition <- function(definition) {
 #' @param data dataframe, the prepared data frame to add URL columns to
 #' @param data_name character string, name of rds file to be outputted,
 #' either the main data or user test data
-#' @param ind_df dataframe, must contain IndicatorID and ProfileID columns
+#' @param indicator_df dataframe, must contain IndicatorID and ProfileID columns
 #' @param generate_urls logical, default TRUE to generate fingertips url
 #' columns. FALSE creates column names, but all NA values. FALSE can be used to
 #' reduce data generation time when only testing data
 #' @return dataframe with URL columns appended
 #' @noRd
-add_url_columns <- function(data, data_name, ind_df, generate_urls = TRUE) {
+add_url_columns <- function(data, data_name, indicator_df, generate_urls = TRUE) {
   if (!generate_urls) {
     return(
       data |>
@@ -1461,19 +1464,19 @@ add_url_columns <- function(data, data_name, ind_df, generate_urls = TRUE) {
     )
 
   # Add profile links columns: profile url and lower case names
-  profile_link_df <- profile_link(data = df_ft_link, ind_df)
+  profile_link_df <- profile_link(data = df_ft_link, indicator_df)
 
   df_prof_link <- df_ft_link |>
     left_join(profile_link_df, by = join_by("IndicatorID"))
 
   # Add lower case (excluding acronyms) indicator names for fingertips links
-  df_ind_name <- df_prof_link |>
+  df_indicator_name <- df_prof_link |>
     select("IndicatorName") |>
     distinct() |>
     mutate(IndicatorNameLC = sapply(.data$IndicatorName, lowercase_except_acronyms))
 
   df_prof_link |>
-    left_join(df_ind_name, by = join_by("IndicatorName"))
+    left_join(df_indicator_name, by = join_by("IndicatorName"))
 }
 #------------------------------------------------------------------------------#
 #' sets configuration file

@@ -228,17 +228,17 @@ test_that("Warns for missing indicators and passes an empty dataframe", {
 })
 
 
-## get_missing_inds ------------------------------------------------------------
+## get_missing_indicators -------------------------------------------------------
 indicators <- own_prof_all$IndicatorID
 
-missing_inds <- get_missing_inds(
+missing_indicators <- get_missing_indicators(
   indicators,
   initial_data
 )
 
-test_that("compare_eng_data returns a vector", {
-  expect_type(missing_inds, "integer")
-  expect_true(length(missing_inds) > 0)
+test_that("get_missing_indicators returns a vector", {
+  expect_type(missing_indicators, "integer")
+  expect_true(length(missing_indicators) > 0)
 })
 
 
@@ -391,7 +391,7 @@ test_that("complelete trend data contains all indicators passed in", {
 
 # other tests:
 # make sure only one timeperiod series
-# only one age category per ind
+# only one age category per indicator
 
 
 ## select_age ------------------------------------------------------------------
@@ -586,15 +586,15 @@ test_that("na_threshold_check returns a data frame even when there are no indica
 
 test_that("Test that get_simple_name returns the correct result", {
   expect_equal(
-    get_simple_name(all_meta = all_meta, ind = 253),
+    get_simple_name(all_meta = all_meta, indicator = 253),
     "Chronic obstructive pulmonary disease prevalence"
   )
   expect_equal(
-    get_simple_name(all_meta = all_meta, ind = 20401),
+    get_simple_name(all_meta = all_meta, indicator = 20401),
     "Teenage pregnancy"
   )
   expect_equal(
-    get_simple_name(all_meta = all_meta, ind = 90362),
+    get_simple_name(all_meta = all_meta, indicator = 90362),
     "Healthy life expectancy at birth"
   )
 })
@@ -603,17 +603,17 @@ test_that("Test that get_simple_name returns the correct result", {
 
 test_that("Test that get_simple_name returns the correct result", {
   expect_equal(
-    get_simple_definition(all_meta = all_meta, ind = 253),
+    get_simple_definition(all_meta = all_meta, indicator = 253),
     "Percentage of patients with chronic obstructive pulmonary disease (COPD) recorded on practice disease register"
   )
 
   expect_equal(
-    get_simple_definition(all_meta = all_meta, ind = 20401),
+    get_simple_definition(all_meta = all_meta, indicator = 20401),
     "Rate of conceptions in girls aged under 18"
   )
 
   expect_equal(
-    get_simple_definition(all_meta = all_meta, ind = 90362),
+    get_simple_definition(all_meta = all_meta, indicator = 90362),
     "The average number of years people can expect to live in 'good' general health based on contemporary mortality rates and prevalence of self-reported good health."
   )
 })
@@ -625,9 +625,15 @@ test_that("Test that get_simple_name returns the correct result", {
 
 ## add_url_columns -------------------------------------------------------------
 data_name <- tempfile(fileext = ".rds")
-load(paste0(testpath, "data/url_link_data.RData"))
+url_link_data <- new.env()
+load(paste0(testpath, "data/url_link_data.RData"), envir = url_link_data)
 
-df_dp <- mutate(df_dp, AreaTypeID = 6)
+# The fixture predates the indicator naming convention and stores the
+# indicator spec under an older object name. Re-save the fixture with the
+# object named indicator_df to simplify this to a plain load().
+indicator_df <- url_link_data[[setdiff(ls(url_link_data), "df_dp")]]
+
+df_dp <- mutate(url_link_data$df_dp, AreaTypeID = 6)
 
 df_url <- suppress_acronym_warning(
   suppress_encoding_warning(
@@ -637,7 +643,7 @@ df_url <- suppress_acronym_warning(
         add_url_columns(
           data = df_dp,
           data_name = data_name,
-          ind_df = ind_df,
+          indicator_df = indicator_df,
           generate_urls = TRUE
         )
       }
@@ -722,7 +728,7 @@ profile_link_df <- suppress_encoding_warning(
     {
       profile_link(
         data = df_ft_link,
-        ind_df
+        indicator_df
       )
     }
   )

@@ -10,7 +10,7 @@ get_metadata <- function(indicators) {
   api_url <- config::get(value = "api_url", config = "production")
 
   # Make the API call using the extracted indicator IDs
-  all_meta_selected_inds <- fingertipsR::get_fingertips_api(
+  all_meta_selected_indicators <- fingertipsR::get_fingertips_api(
     paste0(
       api_url,
       "indicator_metadata/by_indicator_id?indicator_ids=",
@@ -20,7 +20,7 @@ get_metadata <- function(indicators) {
   )
 
   # remove HTML from selected Descriptive metadata fields
-  all_meta <- all_meta_selected_inds |>
+  all_meta <- all_meta_selected_indicators |>
     map(remove_meta_html)
 
   all_meta
@@ -133,8 +133,8 @@ get_data <- function(area_codes,
   # get api address from config
   api_url <- config::get(value = "api_url", config = "production")
   # get indicators
-  ind_df <- get_indicator_csv(as_df = TRUE)
-  indicators <- ind_df$IndicatorID
+  indicator_df <- get_indicator_csv(as_df = TRUE)
+  indicators <- indicator_df$IndicatorID
 
   # Set threshold for the minimum number of time points
   tp_threshold_upper <- 4 # upper geog
@@ -303,11 +303,11 @@ get_data <- function(area_codes,
 
 
   # ---- Complete time periods ----
-  reduced_inds <- unique(df_remove$IndicatorID)
+  reduced_indicators <- unique(df_remove$IndicatorID)
 
   # get complete time periods and main age category for indicators
   complete_trend_df <- complete_trend(
-    indicators = reduced_inds,
+    indicators = reduced_indicators,
     tp_threshold = tp_threshold_upper
   ) |>
     unique()
@@ -381,11 +381,11 @@ get_data <- function(area_codes,
 
   # Remove an indicator for all areas if it is below the non-na threshold for
   # the upper area
-  inds_below_upper_threshold <- below_upper_threshold_df$IndicatorID |> unique()
+  indicators_below_upper_tp <- below_upper_threshold_df$IndicatorID |> unique()
   df_threshold_upper <- df_tp |>
-    filter(!(.data$IndicatorID %in% inds_below_upper_threshold))
+    filter(!(.data$IndicatorID %in% indicators_below_upper_tp))
 
-  if (length(inds_below_upper_threshold) > 0) {
+  if (length(indicators_below_upper_tp) > 0) {
     warning(
       paste0(
         "The following indicators have fewer than ",
@@ -393,7 +393,7 @@ get_data <- function(area_codes,
         " time points for ",
         unique(below_upper_threshold_df$AreaName),
         " and have been removed for all areas: \n",
-        paste(inds_below_upper_threshold, collapse = ", ")
+        paste(indicators_below_upper_tp, collapse = ", ")
       ),
       call. = FALSE
     )
@@ -419,16 +419,16 @@ get_data <- function(area_codes,
   if (nrow(below_lower_threshold_df) > 0) {
 
     removed_tp_text <- below_lower_threshold_df |>
-      distinct(AreaName, IndicatorID) |>
-      group_by(AreaName) |>
+      distinct(.data$AreaName, .data$IndicatorID) |>
+      group_by(.data$AreaName) |>
       summarise(
-        indicators = paste(IndicatorID, collapse = ", "),
+        indicators = paste(.data$IndicatorID, collapse = ", "),
         .groups = "drop"
       ) |>
       mutate(
-        text = paste0(AreaName, " - ", indicators)
+        text = paste0(.data$AreaName, " - ", .data$indicators)
       ) |>
-      pull(text) |>
+      pull("text") |>
       paste(collapse = "\n")
 
     warning(
@@ -454,11 +454,11 @@ get_data <- function(area_codes,
 
   # Remove an indicator for all areas if it is below the non-na threshold for
   # the upper area
-  inds_below_upper_na_threshold <- below_upper_na_threshold_df$IndicatorID |> unique()
+  indicators_below_upper_na <- below_upper_na_threshold_df$IndicatorID |> unique()
   df_na_threshold_upper <- df_threshold_lower |>
-    filter(!(.data$IndicatorID %in% inds_below_upper_na_threshold))
+    filter(!(.data$IndicatorID %in% indicators_below_upper_na))
 
-  if (length(inds_below_upper_na_threshold) > 0) {
+  if (length(indicators_below_upper_na) > 0) {
     warning(
       paste0(
         "The following indicators have fewer than ",
@@ -466,7 +466,7 @@ get_data <- function(area_codes,
         " non-na values for ",
         unique(below_upper_na_threshold_df$AreaName),
         " and have been removed for all areas: \n",
-        paste(inds_below_upper_na_threshold, collapse = ", ")
+        paste(indicators_below_upper_na, collapse = ", ")
       ),
       call. = FALSE
     )
@@ -492,16 +492,16 @@ get_data <- function(area_codes,
   if (nrow(below_lower_na_threshold_df) > 0) {
 
     removed_na_text <- below_lower_na_threshold_df |>
-      distinct(AreaName, IndicatorID) |>
-      group_by(AreaName) |>
+      distinct(.data$AreaName, .data$IndicatorID) |>
+      group_by(.data$AreaName) |>
       summarise(
-        indicators = paste(IndicatorID, collapse = ", "),
+        indicators = paste(.data$IndicatorID, collapse = ", "),
         .groups = "drop"
       ) |>
       mutate(
-        text = paste0(AreaName, " - ", indicators)
+        text = paste0(.data$AreaName, " - ", .data$indicators)
       ) |>
-      pull(text) |>
+      pull("text") |>
       paste(collapse = "\n")
 
     warning(
@@ -550,7 +550,7 @@ get_data <- function(area_codes,
   df_url <- add_url_columns(
     data = df_dp,
     data_name = data_name,
-    ind_df = ind_df,
+    indicator_df = indicator_df,
     generate_urls = generate_urls
   )
 

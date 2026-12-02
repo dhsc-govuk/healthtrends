@@ -67,12 +67,12 @@ data <- tibble(
 )
 
 test_that(
-  "Test that ind_n_sex returns the correct numer",
+  "Test that indicator_n_sex returns the correct number",
   {
-    expect_equal(ind_n_sex(ind = 253, all_data = data), 3)
-    expect_equal(ind_n_sex(ind = 20401, all_data = data), 3)
-    expect_equal(ind_n_sex(ind = 90362, all_data = data), 3)
-    expect_equal(ind_n_sex(ind = 999, all_data = data), 0)
+    expect_equal(indicator_n_sex(indicator = 253, all_data = data), 3)
+    expect_equal(indicator_n_sex(indicator = 20401, all_data = data), 3)
+    expect_equal(indicator_n_sex(indicator = 90362, all_data = data), 3)
+    expect_equal(indicator_n_sex(indicator = 999, all_data = data), 0)
   }
 )
 
@@ -175,7 +175,7 @@ england_only_persons_data <- tibble(
 ### Tests: n_sex == 2 ----
 test_that("data_table returns sex-specific wide table for non-England area", {
   result <- data_table(
-    ind_data = sex_data,
+    indicator_data = sex_data,
     area_code = "E12000008",
     area_name = "South East",
     n_sex = 2
@@ -204,7 +204,7 @@ test_that("data_table returns sex-specific wide table for non-England area", {
 
 test_that("data_table does not append England columns when area is England and n_sex == 2", {
   result <- data_table(
-    ind_data = england_only_sex_data,
+    indicator_data = england_only_sex_data,
     area_code = "E92000001",
     area_name = "England",
     n_sex = 2
@@ -226,7 +226,7 @@ test_that("data_table does not append England columns when area is England and n
 
 test_that("data_table formats values according to Decimal_places for n_sex == 2", {
   result <- data_table(
-    ind_data = sex_data,
+    indicator_data = sex_data,
     area_code = "E12000008",
     area_name = "South East",
     n_sex = 2
@@ -239,7 +239,7 @@ test_that("data_table formats values according to Decimal_places for n_sex == 2"
 ### Tests: n_sex != 2 ----
 test_that("data_table returns CI table for non-England area when n_sex != 2", {
   result <- data_table(
-    ind_data = persons_data,
+    indicator_data = persons_data,
     area_code = "E12000008",
     area_name = "South East",
     n_sex = 1
@@ -274,7 +274,7 @@ test_that("data_table returns CI table for non-England area when n_sex != 2", {
 
 test_that("data_table does not append England Value when area is England and n_sex != 2", {
   result <- data_table(
-    ind_data = england_only_persons_data,
+    indicator_data = england_only_persons_data,
     area_code = "E92000001",
     area_name = "England",
     n_sex = 1
@@ -304,14 +304,14 @@ test_that("data_table does not append England Value when area is England and n_s
 
 test_that("data_table renames Timeperiod to Time period", {
   result1 <- data_table(
-    ind_data = sex_data,
+    indicator_data = sex_data,
     area_code = "E12000008",
     area_name = "South East",
     n_sex = 2
   )
 
   result2 <- data_table(
-    ind_data = persons_data,
+    indicator_data = persons_data,
     area_code = "E12000008",
     area_name = "South East",
     n_sex = 1
@@ -325,7 +325,7 @@ test_that("data_table renames Timeperiod to Time period", {
 
 test_that("data_table returns character Time period column", {
   result <- data_table(
-    ind_data = persons_data,
+    indicator_data = persons_data,
     area_code = "E12000008",
     area_name = "South East",
     n_sex = 1

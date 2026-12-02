@@ -4,11 +4,11 @@
 #' `spotlight_chart` creates the chart for the summary page as an image
 #'
 #' @param spotlight_data dataframe, data for spotlight indicator
-#' @param spotlight_ind numeric, indicator to spotlight on overview page
+#' @param spotlight_indicator numeric, indicator to spotlight on overview page
 #' @param area_name character string, name of selected area
 #' @return file path to the chart image
 #' @noRd
-spotlight_chart <- function(spotlight_data, spotlight_ind, area_name) {
+spotlight_chart <- function(spotlight_data, spotlight_indicator, area_name) {
   # retrieve df for selected indicator
   df <- spotlight_data |>
     # remove NAs at start of trend
@@ -147,7 +147,7 @@ spotlight_chart <- function(spotlight_data, spotlight_ind, area_name) {
     "healthtrendsfiles/Images/",
     str_replace_all(area_name, " ", "_"),
     "_",
-    spotlight_ind,
+    spotlight_indicator,
     "_",
     sex,
     ".svg"
@@ -171,22 +171,22 @@ spotlight_chart <- function(spotlight_data, spotlight_ind, area_name) {
 #'
 #' `details_chart` creates line chart for the details pages
 #'
-#' @param ind_data dataframe, indicator data for England or region and England
+#' @param indicator_data dataframe, indicator data for England or region and England
 #' @param area_name character string, name of selected area
 #' @param n_sex numeric, whether there are 1 or 2 sexes per indicator
 #' @return plotly line chart for an indicator
 #' @noRd
-details_chart <- function(ind_data, area_name, n_sex) {
+details_chart <- function(indicator_data, area_name, n_sex) {
   # set colours for line charts
   if (n_sex == 1) {
-    ind_data <- ind_data |>
+    indicator_data <- indicator_data |>
       mutate(Category = .data$AreaName)
 
     if (area_name == "England") {
       line_colours <- c("#12436D")
     } else {
       # make area name a factor to control line colour in regions
-      ind_data <- ind_data |>
+      indicator_data <- indicator_data |>
         mutate(
           Category = factor(
             .data$Category,
@@ -198,16 +198,16 @@ details_chart <- function(ind_data, area_name, n_sex) {
     }
   } else if (n_sex == 2) {
     if (area_name == "England") {
-      ind_data <- ind_data |>
+      indicator_data <- indicator_data |>
         mutate(Category = .data$Sex)
 
       line_colours <- c("#12436D", "#28A197")
     } else {
-      ind_data <- ind_data |>
+      indicator_data <- indicator_data |>
         mutate(Category = paste0(.data$Sex, ", ", .data$AreaName))
 
       # make category (sex-area) a factor to control line colour
-      ind_data <- ind_data |>
+      indicator_data <- indicator_data |>
         mutate(
           Category = factor(
             .data$Category,
@@ -229,9 +229,9 @@ details_chart <- function(ind_data, area_name, n_sex) {
   # determine gap between x-axis ticks
   # include fewer labels if they're > 9 characters
   # determine x-axis tick start to ensure latest date is always displayed
-  number_unique_dates <- length(unique(ind_data$Timeperiod))
+  number_unique_dates <- length(unique(indicator_data$Timeperiod))
 
-  max_char <- max(nchar(as.character(ind_data$Timeperiod)))
+  max_char <- max(nchar(as.character(indicator_data$Timeperiod)))
 
   if (max_char >= 9 && number_unique_dates >= 7) {
     xtickgap <- ceiling(number_unique_dates / 5)
@@ -244,14 +244,14 @@ details_chart <- function(ind_data, area_name, n_sex) {
 
   # Get y_axis value type and unit
   y_axis <- paste0(
-    unique(ind_data$ValueType),
+    unique(indicator_data$ValueType),
     " (",
-    str_to_lower(unique(ind_data$Unit)),
+    str_to_lower(unique(indicator_data$Unit)),
     ")"
   )
 
   # customise y axis range
-  ymax <- max(ind_data$Value, na.rm = TRUE) |> signif(3)
+  ymax <- max(indicator_data$Value, na.rm = TRUE) |> signif(3)
 
   if (ymax < 100) {
     ylim <- ifelse(ymax %% 10 != 0, ymax * 1.5, ymax * 1.5 + 1.2)
@@ -260,22 +260,22 @@ details_chart <- function(ind_data, area_name, n_sex) {
   }
 
   # life expectancy indicators have specific axes
-  if (unique(ind_data$IndicatorID) %in% 90366) {
+  if (unique(indicator_data$IndicatorID) %in% 90366) {
     yrange <- c(69, 91)
-  } else if (unique(ind_data$IndicatorID) %in% 90362) {
+  } else if (unique(indicator_data$IndicatorID) %in% 90362) {
     yrange <- c(49, 71)
     # limit percentage axes to stop at 100
-  } else if (unique(ind_data$Unit) %in% "%" && ylim > 100) {
+  } else if (unique(indicator_data$Unit) %in% "%" && ylim > 100) {
     yrange <- c(0, 101) # 101 so that the 100 line shows
   } else {
     yrange <- c(0, ylim)
   }
 
   # Extract unique decimal places from the data
-  dp <- unique(ind_data$Decimal_places)
+  dp <- unique(indicator_data$Decimal_places)
 
   fig <- plotly::plot_ly(
-    ind_data,
+    indicator_data,
     x = ~Timeperiod,
     y = ~ janitor::round_half_up(Value, unique(dp)),
     color = ~Category,

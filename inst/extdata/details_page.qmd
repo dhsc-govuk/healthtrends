@@ -43,7 +43,7 @@ file_path <- file.path(
 all_data <- readr::read_rds(file_path)
 
 # Get list of indicators associated with topic depending on area type
-topic_inds <- healthtrends:::get_indicators(
+topic_indicators <- healthtrends:::get_indicators(
   data_file = file_path,
   area_code = area_code
 ) |>
@@ -53,12 +53,12 @@ topic_inds <- healthtrends:::get_indicators(
 topic_data <- all_data |>
   dplyr::filter(
     AreaCode == area_code,
-    IndicatorID %in% topic_inds
+    IndicatorID %in% topic_indicators
   )
 
 # keep only indicators with data for this area, in IndicatorOrder (the order
 # get_indicators() returns) so the charts match the table of contents
-topic_inds <- topic_inds[topic_inds %in% topic_data$IndicatorID]
+topic_indicators <- topic_indicators[topic_indicators %in% topic_data$IndicatorID]
 ```
 
 ::: {.grid}
@@ -140,7 +140,7 @@ healthtrends:::html_toc(
 # create tile for each topic
 output <- NULL
 
-for (i in seq_along(topic_inds)) {
+for (i in seq_along(topic_indicators)) {
   output <- c(
     output,
     knitr::knit_child("healthtrendsfiles/Quarto_extracts/_details_chunk.qmd")
