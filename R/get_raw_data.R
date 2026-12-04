@@ -33,7 +33,7 @@ get_raw_data <- function(own_prof_all,
   )
 
   # get original set of indicators
-  indicators <- own_prof_all$IndicatorID
+  inds <- own_prof_all$IndicatorID
 
   initial_data <- fingertipsR::fingertips_data(
     IndicatorID = own_prof_all$IndicatorID,
@@ -44,7 +44,7 @@ get_raw_data <- function(own_prof_all,
   )
 
   # return data if data has been pulled back for all inds ----------------------
-  if (length(indicators) == length(unique(initial_data$IndicatorID))) {
+  if (length(inds) == length(unique(initial_data$IndicatorID))) {
     # create empty other_prof if not other profs were used
     other_prof <- own_prof_all[0, ]
 
@@ -105,7 +105,7 @@ fetch_missing_data <- function(own_prof_all,
                                areatypeid) {
 
   # get original set of indicators
-  indicators <- own_prof_all$IndicatorID
+  inds <- own_prof_all$IndicatorID
 
   api_url <- config::get(
     value = "api_url",
@@ -113,7 +113,7 @@ fetch_missing_data <- function(own_prof_all,
   )
 
   # Get missing data for area using other profiles -----------------------------
-  missing_inds <- get_missing_inds(indicators, initial_data)
+  missing_inds <- get_missing_inds(inds, initial_data)
   other_prof <- find_other_profile(missing_inds, areatypeid)
 
   # if inds with missing data have been found in other profiles, get data
