@@ -140,7 +140,7 @@ get_data <- function(area_codes = NULL,
 
   # error check for data_name
   if (((!is.character(data_name)) ||
-       (str_sub(data_name, -4) != ".rds"))) {
+         (str_sub(data_name, -4) != ".rds"))) {
     stop('data_name must be a character string ending in ".rds"',
          call. = FALSE)
   }
