@@ -7,7 +7,8 @@
 get_data(
   area_codes = NULL,
   data_name = "health_trends_data.rds",
-  generate_urls = TRUE
+  generate_urls = TRUE,
+  config_file = "input/config.yaml"
 )
 }
 \arguments{
@@ -23,6 +24,9 @@ and the nine regions.}
 \item{generate_urls}{Logical. If \code{TRUE} (the default), adds Fingertips
 trend, definition and profile URL columns. If \code{FALSE}, those columns are
 added but filled with \code{NA}, which makes the run faster when testing.}
+
+\item{config_file}{Path to the config YAML file. Defaults to
+\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
 }
 \value{
 A data frame with one row per indicator, area, sex and time period,

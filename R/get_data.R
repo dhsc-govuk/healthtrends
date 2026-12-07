@@ -102,6 +102,8 @@ remove_incomplete_region_data <- function(data) {
 #' @param generate_urls Logical. If `TRUE` (the default), adds Fingertips
 #'   trend, definition and profile URL columns. If `FALSE`, those columns are
 #'   added but filled with `NA`, which makes the run faster when testing.
+#' @param config_file Path to the config YAML file. Defaults to
+#' `"input/config.yaml"`, which [import_healthtrends_files()] creates.
 #'
 #' @return A data frame with one row per indicator, area, sex and time period,
 #'   containing values, confidence limits, indicator metadata and Fingertips
@@ -115,10 +117,21 @@ remove_incomplete_region_data <- function(data) {
 #' @export
 get_data <- function(area_codes = NULL,
                      data_name = "health_trends_data.rds",
-                     generate_urls = TRUE) {
+                     generate_urls = TRUE,
+                     config_file = "input/config.yaml") {
   # ---- Setup ----
+  # set config for session
+  set_config(config_nm = "config", config_file = config_file)
 
-  # If area_codes is NULL, default to England and all regions
+  # If area_codes is NULL, get values from config
+  if (is.null(area_codes)) {
+    area_codes <- config::get(
+      value = "area_codes",
+      config = "production"
+    )
+  }
+
+  # If area_codes is still NULL, default to England and all regions
   if (is.null(area_codes)) {
     area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
                     "E12000004", "E12000005", "E12000006", "E12000007",
@@ -142,6 +155,9 @@ get_data <- function(area_codes = NULL,
   if (!("E92000001" %in% area_codes)) {
     area_codes <- c(area_codes, "E92000001")
   }
+
+  # correct any superseded Barnsley/Sheffield codes to the codes Fingertips holds
+  area_codes <- correct_superseded_codes(area_codes)
 
   # Get area types ids
   areatypeid_lookup <- area_type_lookup()
