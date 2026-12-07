@@ -22,14 +22,14 @@ knitr::opts_chunk$set(
 `healthtrends` produces health trend reports based on
 [Health Trends in England](https://fingertips.phe.org.uk/static-reports/health-trends-in-england/England/overview.htm): a set of accessible HTML pages summarising public health indicators. Reports can be produced for England, its statistical regions and upper tier local authorities. It pulls indicator data from the
 [Fingertips API](https://fingertips.phe.org.uk/), applies the project's
-selection and quality rules, and renders the report with Quarto.
+selection and quality rules, and renders the reports with Quarto.
 
 This vignette walks through the pipeline end to end:
 
 1. `import_healthtrends_files()` — set up the working directory.
-2. `set_header()` — brand the report (optional).
+2. `set_header()` — brand the reports (optional).
 3. `get_data()` — fetch and save the indicator data.
-4. `generate_reports()` — render the HTML report.
+4. `generate_reports()` — render the HTML reports.
 
 ```{r setup}
 library(healthtrends)
@@ -38,7 +38,7 @@ library(healthtrends)
 
 ## The workflow at a glance
 
-The shortest path to a full report is three calls. `generate_reports()` fetches
+The shortest path to a full set of reports is three calls. `generate_reports()` fetches
 the data for you when `refresh_data = TRUE`, so you do not have to call
 `get_data()` yourself:
 
@@ -63,7 +63,7 @@ The rest of this vignette explains each step and when you would call
 
 ## 1. Set up the working directory
 
-`import_healthtrends_files()` creates the folder structure the report needs and
+`import_healthtrends_files()` creates the folder structure the reports need and
 copies in the Quarto templates, CSS and configuration supplied with the package.
 **Run it first** — the other functions expect these folders to be present.
 
@@ -75,7 +75,7 @@ It creates three folders at the top level of your working directory:
 
 * `healthtrendsfiles/` — the Quarto templates and styling.
 * `input/` — a copy of `config.yaml` (used to reach the Fingertips API).
-* `output/` — where the saved dataset and the finished HTML report are
+* `output/` — where the saved dataset and the finished HTML reports are
   written.
 
 The `overwrite` argument (default `TRUE`) controls whether the package's own
@@ -90,7 +90,7 @@ If you call it with `overwrite = FALSE` before the folder exists, it stops and
 tells you to run it with `overwrite = TRUE` first.
 
 
-## 2. Brand the report
+## 2. Brand the reports
 
 `set_header()` sets the title, organisation name, organisation link and logo
 shown in the report header. It edits the header template inside
@@ -109,7 +109,7 @@ set_header(
 Each argument is optional and only the ones you supply are changed; anything you
 leave as `NULL` keeps its placeholder default. A few notes:
 
-* `logo_path` points at an image file on disk. It is copied into the report's
+* `logo_path` points at an image file on disk. It is copied into the reports'
   `www/` folder for you, so you do not need to move it manually. Leave it `NULL`
   to keep the placeholder logo.
 
@@ -160,7 +160,7 @@ example, to check which indicators survived the quality filters before running a
 full render.
 
 
-## 4. Render the report
+## 4. Render the reports
 
 `generate_reports()` renders the summary and detail pages to `output/` with
 Quarto. It reads the configuration named by `config_file` (default
