@@ -81,12 +81,12 @@ remove_meta_html <- function(meta_list) {
 #' `profile_owner` pulls profile owner ID, name and URL key from fingertips for
 #' specified indicators
 #'
-#' @param indicators numeric vector, IDs of the indicators of interest
+#' @param inds numeric vector, IDs of the indicators of interest
 #' @return dataframe with IndicatorID, OwnerProfileId, OwnerProfileName and
 #' OwnerPRfileUrlkey
 #' @noRd
-profile_owner <- function(indicators) {
-  if (is.null(indicators)) {
+profile_owner <- function(inds) {
+  if (is.null(inds)) {
     stop("indicators must have an input")
   }
 
@@ -101,7 +101,7 @@ profile_owner <- function(indicators) {
 
   # Get profile owner dataframe
   profile_owner_df <- fingertipsR::get_fingertips_api(paste0(sprintf(
-    url_prof_own, paste0(indicators, collapse = "%2C%20")
+    url_prof_own, paste0(inds, collapse = "%2C%20")
   ))) |>
     select(-c("IndicatorName")) |>
     rename("IndicatorID" = "IndicatorId") |>
@@ -117,13 +117,13 @@ profile_owner <- function(indicators) {
 #' don't contain data at the specified area type level. Returns the information
 #' for profiles which have data at the specified area type level.
 #'
-#' @param indicators numeric vector, indicator IDs
+#' @param inds numeric vector, indicator IDs
 #' @param areatypeid double, area type ID of interest; 502 for UTLAs, 6 for
 #'  region and 15 for England
 #' @return data frame of indicators and profile information for data at the
 #'  specified area type level
 #' @noRd
-find_other_profile <- function(indicators, areatypeid) {
+find_other_profile <- function(inds, areatypeid) {
   # get api address from config
   api_url <- config::get(value = "api_url", config = "production")
 
@@ -132,7 +132,7 @@ find_other_profile <- function(indicators, areatypeid) {
     paste0(
       api_url,
       "profiles_containing_indicators?indicator_ids=",
-      paste0(indicators, collapse = "%2C%20"),
+      paste0(inds, collapse = "%2C%20"),
       "&area_type_id=",
       areatypeid
     )
@@ -144,7 +144,7 @@ find_other_profile <- function(indicators, areatypeid) {
         "The following missing indicators did not find an alternative profile for AreaTypeID ",
         areatypeid,
         ": ",
-        paste0(indicators, collapse = ", ")
+        paste0(inds, collapse = ", ")
       ),
       call. = FALSE
     )
@@ -157,12 +157,15 @@ find_other_profile <- function(indicators, areatypeid) {
     return(other_prof)
   }
 
-  # retrieve profile name for each indicator
-  profs <- other_prof |>
+  # retrieve profile name for each indicator (list is named by indicator ID)
+  profile_names <- other_prof |>
     map(\(x) pluck(x, "ProfileName", 1)) |>
-    utils::stack() |>
-    mutate(IndicatorID = as.numeric(as.character(.data$ind))) |>
-    select(!"ind")
+    compact()
+
+  profs <- tibble(
+    values = as.character(unlist(profile_names, use.names = FALSE)),
+    IndicatorID = as.numeric(names(profile_names))
+  )
 
   # find details for each profile
   prof_key <- fingertipsR::get_fingertips_api(paste0(api_url, "profiles")) |>
@@ -175,13 +178,13 @@ find_other_profile <- function(indicators, areatypeid) {
       "OwnerProfileUrlKey" = "Key"
     )
 
-  if (length(setdiff(indicators, prof_key$IndicatorID)) != 0) {
+  if (length(setdiff(inds, prof_key$IndicatorID)) != 0) {
     warning(
       paste0(
         "The following missing indicators did not find an alternative profile for AreaTypeID ",
         areatypeid,
         ": ",
-        paste0(setdiff(indicators, prof_key$IndicatorID), collapse = ", ")
+        paste0(setdiff(inds, prof_key$IndicatorID), collapse = ", ")
       ),
       call. = FALSE
     )
@@ -271,14 +274,14 @@ correct_superseded_codes <- function(area_codes) {
 #' Given a set of indicator IDs and a dataframe containing available indicators,
 #' this function identifies which indicators are not present in the dataframe.
 #'
-#' @param indicators numeric vector, containing indicator IDs to check
+#' @param inds numeric vector, containing indicator IDs to check
 #' @param df dataframe, containing an `IndicatorID` column
 #'
 #' @return A vector of indicator IDs that are missing from `df`.
 #' @noRd
-get_missing_inds <- function(indicators, df) {
-  missing_vals <- !indicators %in% unique(df$IndicatorID)
-  indicators[missing_vals]
+get_missing_inds <- function(inds, df) {
+  missing_vals <- !inds %in% unique(df$IndicatorID)
+  inds[missing_vals]
 }
 
 
@@ -489,14 +492,14 @@ select_tp <- function(data, tp_threshold) {
 #' All columns included: IndicatorID, Timeperiod, Sex, SexID, Age, AgeID,
 #' YearRange, TimeperiodOrder2, TimeperiodOrder
 #'
-#' @param indicators numeric vector, ID of the indicator of interest
+#' @param inds numeric vector, ID of the indicator of interest
 #' @param tp_threshold numeric, threshold for the minimum number of time points
 #' in a time series. Indicators with time series below this threshold will be
 #' removed
 #' @return dataframe with indicator ID, complete time periods, age, year range
 #' and timeperiod order
 #' @noRd
-complete_trend <- function(indicators, tp_threshold) {
+complete_trend <- function(inds, tp_threshold) {
   api_url <- config::get(value = "api_url", config = "production")
 
   # get url for fingertips API
@@ -507,7 +510,7 @@ complete_trend <- function(indicators, tp_threshold) {
 
   # get metadata with complete timeperiods series from fingertips API
   trend_meta_raw <- fingertipsR::get_fingertips_api(paste0(sprintf(
-    url_trend, paste0(indicators, collapse = "%2C%20")
+    url_trend, paste0(inds, collapse = "%2C%20")
   )))
 
 
@@ -915,14 +918,14 @@ get_indicator_csv <- function(as_df = TRUE) {
     ))
   }
 
-  indicator_df <- readr::read_csv(ind_file_path, show_col_types = FALSE)
+  ind_df <- readr::read_csv(ind_file_path, show_col_types = FALSE)
 
-  if (nrow(indicator_df) == 0) {
+  if (nrow(ind_df) == 0) {
     rlang::warn("The indicator CSV contains no rows.")
   }
 
   required_cols <- c("IndicatorID", "TopicName")
-  missing_cols <- setdiff(required_cols, names(indicator_df))
+  missing_cols <- setdiff(required_cols, names(ind_df))
 
   if (length(missing_cols) > 0) {
     rlang::abort(c(
@@ -933,7 +936,7 @@ get_indicator_csv <- function(as_df = TRUE) {
     ))
   }
 
-  duplicate_ids <- indicator_df |>
+  duplicate_ids <- ind_df |>
     dplyr::count(.data$IndicatorID, name = "n") |>
     dplyr::filter(n > 1) |>
     dplyr::pull(.data$IndicatorID)
@@ -946,10 +949,10 @@ get_indicator_csv <- function(as_df = TRUE) {
   }
 
   if (as_df) {
-    return(indicator_df)
+    return(ind_df)
   }
 
-  dplyr::pull(indicator_df, .data$IndicatorID)
+  dplyr::pull(ind_df, .data$IndicatorID)
 }
 
 
@@ -990,7 +993,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
     rlang::abort("`topic_names` must be TRUE or FALSE.")
   }
 
-  indicator_df <- get_indicator_csv(as_df = TRUE)
+  ind_df <- get_indicator_csv(as_df = TRUE)
 
   area_type <- recode_values(
     str_sub(area_code, 1, 3),
@@ -1008,7 +1011,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
       c("E06", "E08", "E09", "E10") ~ "UTLA"
     )) |>
     dplyr::distinct(.data$IndicatorID, .data$AreaType) |>
-    dplyr::left_join(indicator_df, by = dplyr::join_by("IndicatorID")) |>
+    dplyr::left_join(ind_df, by = dplyr::join_by("IndicatorID")) |>
     dplyr::arrange(.data$TopicOrder, .data$IndicatorOrder) |>
     filter(.data$AreaType == area_type) |>
     select("IndicatorID", "TopicName")
@@ -1061,20 +1064,20 @@ format_area_name <- function(area_name) {
 #' @noRd
 get_area_indicators <- function(all_data, area_code) {
 
-  indicator_df <- get_indicator_csv(as_df = TRUE)
+  ind_df <- get_indicator_csv(as_df = TRUE)
 
-  area_indicators <- all_data |>
+  area_inds <- all_data |>
     select("IndicatorID", "AreaCode") |>
     filter(.data$AreaCode %in% area_code) |>
     distinct(.data$IndicatorID) |>
     left_join(
-      indicator_df,
+      ind_df,
       by = join_by("IndicatorID")
     ) |>
     arrange(.data$TopicOrder, .data$IndicatorOrder) |>
     select("IndicatorID", "TopicName")
 
-  area_indicators
+  area_inds
 }
 
 #------------------------------------------------------------------------------#
@@ -1095,17 +1098,17 @@ get_area_indicators <- function(all_data, area_code) {
 #' @noRd
 get_spotlight_df <- function(all_data, area_code, spotlight) {
 
-  area_indicators <- get_area_indicators(
+  area_inds <- get_area_indicators(
     all_data = all_data,
     area_code = area_code
   )
 
   if (spotlight == "first") {
-    area_indicators <- area_indicators |>
+    area_inds <- area_inds |>
       distinct(.data$TopicName, .keep_all = TRUE)
   }
 
-  spotlight_df <- area_indicators |>
+  spotlight_df <- area_inds |>
     left_join(
       all_data |>
         filter(.data$AreaCode %in% area_code) |>
