@@ -56,7 +56,7 @@ try_catch_summary_page <- function(area_code,
       if (
         !(
           str_replace_all(area_name, " ", "_") %in%
-          list.dirs(output_path, full.names = FALSE)
+            list.dirs(output_path, full.names = FALSE)
         )
       ) {
         dir.create(paste0(output_path, "/", str_replace_all(area_name, " ", "_")))
@@ -126,7 +126,7 @@ try_catch_details_page <- function(topic,
       if (
         !(
           str_replace_all(area_name, " ", "_") %in%
-          list.dirs(output_path, full.names = FALSE)
+            list.dirs(output_path, full.names = FALSE)
         )
       ) {
         dir.create(paste0(output_path, "/", str_replace_all(area_name, " ", "_")))
@@ -215,9 +215,9 @@ fix_root_page_links <- function(html_path) {
 #' }
 #' @export
 generate_reports <- function(
-    area_codes = NULL,
-    refresh_data = TRUE,
-    config_file = "input/config.yaml"
+  area_codes = NULL,
+  refresh_data = TRUE,
+  config_file = "input/config.yaml"
 ) {
   # set config for session
   set_config(config_nm = "config", config_file = config_file)
@@ -239,9 +239,9 @@ generate_reports <- function(
 
   # Check area codes are correct type
   if (!is.character(area_codes) ||
-      !isTRUE(all(nchar(area_codes) == 9)) ||
-      !isTRUE(all(str_sub(area_codes, 1, 3) %in%
-                  c("E06", "E08", "E09", "E10", "E12", "E92")))) {
+        !isTRUE(all(nchar(area_codes) == 9)) ||
+        !isTRUE(all(str_sub(area_codes, 1, 3) %in%
+                      c("E06", "E08", "E09", "E10", "E12", "E92")))) {
 
     stop(
       "area_codes should be a character vector or 9 digit ONS areacodes. ",
