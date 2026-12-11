@@ -30,7 +30,8 @@ which must already exist.}
 \code{generate_reports()} builds the Health trends in England (HtiE) HTML pages:
 an about page, an accessibility statement, and an overview page plus one
 details page per topic for England and each requested area. Pages are
-rendered with Quarto and written to \verb{output/<today's date>/}.
+rendered with Quarto and written to the output folder (\code{output_path} in the
+config file).
 }
 \details{
 A page that fails to render does not stop the run. Failed pages are listed

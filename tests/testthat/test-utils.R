@@ -573,7 +573,6 @@ test_that("creates expected folder structure", {
 
   expect_true(fs::dir_exists("healthtrendsfiles"))
   expect_true(fs::dir_exists("output"))
-  expect_true(fs::dir_exists("healthtrendsfiles/data"))
   expect_true(fs::dir_exists("healthtrendsfiles/Images"))
 })
 ## get_indicator_csv------------------------------------------------------------

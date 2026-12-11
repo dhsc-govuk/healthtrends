@@ -1257,10 +1257,9 @@ data_table <- function(ind_data, area_code, area_name, n_sex) {
 #' `import_healthtrends_files()` copies the Quarto templates, stylesheets and
 #' default config that ship with the package into the working directory, so
 #' that [generate_reports()] can run. It creates:
-#' * `healthtrendsfiles/`, with the templates and empty `data/` and `Images/`
-#'   folders
+#' * `healthtrendsfiles/`, with the templates and an empty `Images/` folder
 #' * `input/`, with the default `config.yaml`
-#' * `output/`
+#' * `output/`, where the data file and reports are saved
 #'
 #' @param overwrite Logical. If `TRUE` (the default), copies a fresh set of
 #'   files, replacing existing ones. This undoes any changes made with
@@ -1306,9 +1305,6 @@ import_healthtrends_files <- function(overwrite = TRUE) {
   # Setup folder structure
   if (!dir_exists("output")) {
     dir_create("output")
-  }
-  if (!dir_exists("healthtrendsfiles/data")) {
-    dir_create("healthtrendsfiles/data")
   }
   if (!dir_exists("healthtrendsfiles/Images")) {
     dir_create("healthtrendsfiles/Images")

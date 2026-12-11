@@ -18,10 +18,9 @@ exist. Either way, reports already in \verb{output/} are left untouched.}
 default config that ship with the package into the working directory, so
 that \code{\link[=generate_reports]{generate_reports()}} can run. It creates:
 \itemize{
-\item \verb{healthtrendsfiles/}, with the templates and empty \verb{data/} and \verb{Images/}
-folders
+\item \verb{healthtrendsfiles/}, with the templates and an empty \verb{Images/} folder
 \item \verb{input/}, with the default \code{config.yaml}
-\item \verb{output/}
+\item \verb{output/}, where the data file and reports are saved
 }
 }
 \examples{

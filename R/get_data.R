@@ -625,6 +625,9 @@ get_data <- function(area_codes,
   # save the data into an rds file in the output folder
   file_path <- get_data_path(data_name)
 
+  # create the output folder if it doesn't exist yet
+  dir_create(path_dir(file_path))
+
   readr::write_rds(df, file_path)
 
   data_note <- paste0("  Data file saved to ", file_path, "\n")

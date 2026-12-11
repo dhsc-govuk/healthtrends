@@ -146,7 +146,7 @@ try_catch_details_page <- function(topic,
 #' `fix_root_page_links()` strips the leading "../" that `base_url` prepends to
 #' every nav/TOC link. That prefix is only correct for area pages, which render
 #' one directory deep (e.g. `England/overview.html`). The about and
-#' accessibility pages render at the dated-folder root, so their links must be
+#' accessibility pages render at the output folder root, so their links must be
 #' root-relative instead. Edits the rendered HTML file in place.
 #'
 #' @param html_path character, path to the rendered HTML file to rewrite
@@ -166,7 +166,8 @@ fix_root_page_links <- function(html_path) {
 #' `generate_reports()` builds the Health trends in England (HtiE) HTML pages:
 #' an about page, an accessibility statement, and an overview page plus one
 #' details page per topic for England and each requested area. Pages are
-#' rendered with Quarto and written to `output/<today's date>/`.
+#' rendered with Quarto and written to the output folder (`output_path` in the
+#' config file).
 #'
 #' A page that fails to render does not stop the run. Failed pages are listed
 #' in `error_list.csv` in the output folder, and the full errors are printed
@@ -320,6 +321,15 @@ generate_reports <- function(
     }
   }
 
+  # get output path from config and create the folder if it doesn't exist.
+  # This happens before the data step, as the data file is saved here too.
+  output_path <- config::get(
+    value = "output_path",
+    config = "production"
+  )
+
+  dir_create(output_path)
+
   data_name <- "health_trends_data.rds"
 
   # check data exists or create data
@@ -359,16 +369,6 @@ generate_reports <- function(
     distinct(.data$AreaCode, .data$AreaName)
 
   cat("\nCreating HTML output\n")
-
-  # get output path from config
-  output_path <- config::get(
-    value = "output_path",
-    config = "production"
-  )
-
-  if (!(file.exists(output_path))) {
-    dir.create(output_path)
-  }
 
   ## About page
 
