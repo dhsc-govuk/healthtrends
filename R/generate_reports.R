@@ -1,44 +1,26 @@
 #------------------------------------------------------------------------------#
-#' Delete the spotlight chart SVGs for an area
+#' Delete the spotlight chart SVGs
 #'
 #' `delete_spotlight_svgs()` deletes the chart images that `spotlight_chart()`
-#' saves while the summary page renders. The charts are embedded in the
-#' rendered HTML, so the SVG files are not needed once the page is made.
+#' saves while the summary pages render. The charts are embedded in the
+#' rendered HTML, so the SVG files are not needed once the pages are made.
+#' The Images folder only holds these charts, so every SVG in it is deleted.
 #'
-#' Only files named `<Area_name>_<IndicatorID>_<Sex>.svg` are deleted, matching
-#' the names `spotlight_chart()` gives them. The area name is matched as plain
-#' text, and the indicator ID must follow it, so deleting "North East" does not
-#' touch "North East Lincolnshire" files, and names with punctuation (e.g.
-#' "St. Helens") are handled safely.
-#'
-#' @param area_name character, name of the area whose charts should be deleted
 #' @param images_dir character, folder the charts are saved in
 #' @return invisibly, character vector of the deleted file paths
 #' @noRd
-delete_spotlight_svgs <- function(area_name,
-                                  images_dir = "healthtrendsfiles/Images") {
-  prefix <- paste0(str_replace_all(area_name, " ", "_"), "_")
+delete_spotlight_svgs <- function(images_dir = "healthtrendsfiles/Images") {
+  svg_files <- list.files(images_dir, pattern = "\\.svg$", full.names = TRUE)
+  unlink(svg_files)
 
-  svg_files <- list.files(images_dir, pattern = "\\.svg$")
-
-  # file name must start with the area prefix, followed by the indicator ID
-  after_prefix <- substring(svg_files, nchar(prefix) + 1)
-  is_area_chart <- startsWith(svg_files, prefix) &
-    grepl("^[0-9]+_", after_prefix)
-
-  to_delete <- file.path(images_dir, svg_files[is_area_chart])
-  unlink(to_delete)
-
-  invisible(to_delete)
+  invisible(svg_files)
 }
 
 
 #------------------------------------------------------------------------------#
 #' Create summary page with try catch
 #'
-#' `try_catch_summary_page()` generates the summary page with error handling.
-#' The spotlight chart SVGs made for the page are deleted afterwards, whether
-#' or not the render succeeds.
+#' `try_catch_summary_page()` generates the summary page with error handling
 #'
 #' @param area_code character, area code of chosen area for page
 #' @param area_name character, name of chosen area of the page
@@ -74,7 +56,7 @@ try_catch_summary_page <- function(area_code,
       if (
         !(
           str_replace_all(area_name, " ", "_") %in%
-            list.dirs(output_path, full.names = FALSE)
+          list.dirs(output_path, full.names = FALSE)
         )
       ) {
         dir.create(paste0(output_path, "/", str_replace_all(area_name, " ", "_")))
@@ -100,10 +82,7 @@ try_catch_summary_page <- function(area_code,
     error = function(e) {
       error_row <- c("Summary", area_code, as.character(e))
       error_row
-    },
-    # The charts are embedded in the HTML, so the SVG files are no longer
-    # needed. Delete them even if the render failed.
-    finally = delete_spotlight_svgs(area_name)
+    }
   )
 }
 
@@ -147,7 +126,7 @@ try_catch_details_page <- function(topic,
       if (
         !(
           str_replace_all(area_name, " ", "_") %in%
-            list.dirs(output_path, full.names = FALSE)
+          list.dirs(output_path, full.names = FALSE)
         )
       ) {
         dir.create(paste0(output_path, "/", str_replace_all(area_name, " ", "_")))
@@ -236,9 +215,9 @@ fix_root_page_links <- function(html_path) {
 #' }
 #' @export
 generate_reports <- function(
-  area_codes = NULL,
-  refresh_data = TRUE,
-  config_file = "input/config.yaml"
+    area_codes = NULL,
+    refresh_data = TRUE,
+    config_file = "input/config.yaml"
 ) {
   # set config for session
   set_config(config_nm = "config", config_file = config_file)
@@ -260,9 +239,9 @@ generate_reports <- function(
 
   # Check area codes are correct type
   if (!is.character(area_codes) ||
-        !isTRUE(all(nchar(area_codes) == 9)) ||
-        !isTRUE(all(str_sub(area_codes, 1, 3) %in%
-                      c("E06", "E08", "E09", "E10", "E12", "E92")))) {
+      !isTRUE(all(nchar(area_codes) == 9)) ||
+      !isTRUE(all(str_sub(area_codes, 1, 3) %in%
+                  c("E06", "E08", "E09", "E10", "E12", "E92")))) {
 
     stop(
       "area_codes should be a character vector or 9 digit ONS areacodes. ",
@@ -473,6 +452,10 @@ generate_reports <- function(
     col2 = character(),
     col3 = character()
   )
+
+  # The spotlight chart SVGs are embedded in the summary pages, so delete them
+  # once rendering finishes, including if the run stops early with an error
+  on.exit(delete_spotlight_svgs(), add = TRUE)
 
   # Loop through areas to render
   for (area_code in area_codes) {
