@@ -146,7 +146,7 @@ try_catch_details_page <- function(topic,
 #' `fix_root_page_links()` strips the leading "../" that `base_url` prepends to
 #' every nav/TOC link. That prefix is only correct for area pages, which render
 #' one directory deep (e.g. `England/overview.html`). The about and
-#' accessibility pages render at the dated-folder root, so their links must be
+#' accessibility pages render at the output folder root, so their links must be
 #' root-relative instead. Edits the rendered HTML file in place.
 #'
 #' @param html_path character, path to the rendered HTML file to rewrite
@@ -166,7 +166,8 @@ fix_root_page_links <- function(html_path) {
 #' `generate_reports()` builds the Health trends in England (HtiE) HTML pages:
 #' an about page, an accessibility statement, and an overview page plus one
 #' details page per topic for England and each requested area. Pages are
-#' rendered with Quarto and written to `output/<today's date>/`.
+#' rendered with Quarto and written to the output folder (`output_path` in the
+#' config file).
 #'
 #' A page that fails to render does not stop the run. Failed pages are listed
 #' in `error_list.csv` in the output folder, and the full errors are printed
@@ -180,9 +181,9 @@ fix_root_page_links <- function(html_path) {
 #'   from the config file. If not specified there, defaults to England
 #'   and the nine regions.
 #' @param refresh_data Logical. If `TRUE` (the default), pulls fresh data from
-#'   the Fingertips API and saves it to
-#'   `healthtrendsfiles/data/health_trends_data.rds`. If `FALSE`, reuses that
-#'   file, which must already exist.
+#'   the Fingertips API and saves it as `health_trends_data.rds` in the output
+#'   folder (`output_path` in the config file). If `FALSE`, reuses that file,
+#'   which must already exist.
 #' @param config_file Path to the config YAML file. Defaults to
 #'   `"input/config.yaml"`, which [import_healthtrends_files()] creates.
 #'
@@ -223,13 +224,11 @@ generate_reports <- function(
         !isTRUE(all(nchar(area_codes) == 9)) ||
         !isTRUE(all(str_sub(area_codes, 1, 3) %in%
                       c("E06", "E08", "E09", "E10", "E12", "E92")))) {
-
     stop(
       "area_codes should be a character vector or 9 digit ONS areacodes. ",
       "Only UTLA areas (2023 boundaries) and statistical regions are supported.",
       call. = FALSE
     )
-
   }
 
   # correct any superseded Barnsley/Sheffield codes to the codes Fingertips holds
@@ -239,17 +238,16 @@ generate_reports <- function(
   # area in Fingertips rather than reported on their own. Each row names the
   # area it is usually combined with and that area's code.
   combined_areas <- data.frame(
-    code      = c("E06000053",       "E09000001"),
-    name      = c("Isles of Scilly", "City of London"),
-    neighbour = c("Cornwall",        "Hackney"),
-    nbr_code  = c("E06000052",       "E09000012"),
+    code = c("E06000053", "E09000001"),
+    name = c("Isles of Scilly", "City of London"),
+    neighbour = c("Cornwall", "Hackney"),
+    nbr_code = c("E06000052", "E09000012"),
     stringsAsFactors = FALSE
   )
 
   hits <- combined_areas[combined_areas$code %in% area_codes, ]
 
   if (nrow(hits) > 0) {
-
     # one line per affected area, reused in both the stop and warning messages
     area_lines <- paste0(
       sprintf(
@@ -336,10 +334,19 @@ generate_reports <- function(
     }
   }
 
+  # get output path from config and create the folder if it doesn't exist.
+  # This happens before the data step, as the data file is saved here too.
+  output_path <- config::get(
+    value = "output_path",
+    config = "production"
+  )
+
+  dir_create(output_path)
+
   data_name <- "health_trends_data.rds"
 
   # check data exists or create data
-  if (!refresh_data && !file.exists(file.path("healthtrendsfiles", "data", data_name))) {
+  if (!refresh_data && !file.exists(get_data_path(data_name))) {
     rlang::abort(
       "Dataset does not exist. Set `refresh_data = TRUE` to create it."
     )
@@ -349,12 +356,14 @@ generate_reports <- function(
 
   if (refresh_data) {
     # get all_data and save as an rds file
-    get_data(area_codes = area_codes,
-             data_name = data_name)
+    get_data(
+      area_codes = area_codes,
+      data_name = data_name
+    )
   }
 
   # Read in data file
-  file_path <- file.path("healthtrendsfiles", "data", data_name)
+  file_path <- get_data_path(data_name)
   all_data <- readr::read_rds(file_path) |>
     filter(.data$AreaCode %in% area_codes)
 
@@ -373,16 +382,6 @@ generate_reports <- function(
     distinct(.data$AreaCode, .data$AreaName)
 
   cat("\nCreating HTML output\n")
-
-  # get output path from config
-  output_path <- config::get(
-    value = "output_path",
-    config = "production"
-  )
-
-  if (!(file.exists(output_path))) {
-    dir.create(output_path)
-  }
 
   ## About page
 
