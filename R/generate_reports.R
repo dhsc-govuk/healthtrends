@@ -1,4 +1,23 @@
 #------------------------------------------------------------------------------#
+#' Delete the spotlight chart SVGs
+#'
+#' `delete_spotlight_svgs()` deletes the chart images that `spotlight_chart()`
+#' saves while the summary pages render. The charts are embedded in the
+#' rendered HTML, so the SVG files are not needed once the pages are made.
+#' The Images folder only holds these charts, so every SVG in it is deleted.
+#'
+#' @param images_dir character, folder the charts are saved in
+#' @return invisibly, character vector of the deleted file paths
+#' @noRd
+delete_spotlight_svgs <- function(images_dir = "healthtrendsfiles/Images") {
+  svg_files <- list.files(images_dir, pattern = "\\.svg$", full.names = TRUE)
+  unlink(svg_files)
+
+  invisible(svg_files)
+}
+
+
+#------------------------------------------------------------------------------#
 #' Create summary page with try catch
 #'
 #' `try_catch_summary_page()` generates the summary page with error handling
@@ -433,6 +452,10 @@ generate_reports <- function(
     col2 = character(),
     col3 = character()
   )
+
+  # The spotlight chart SVGs are embedded in the summary pages, so delete them
+  # once rendering finishes, including if the run stops early with an error
+  on.exit(delete_spotlight_svgs(), add = TRUE)
 
   # Loop through areas to render
   for (area_code in area_codes) {

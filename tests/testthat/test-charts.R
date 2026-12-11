@@ -23,7 +23,12 @@ spotlight_details_england <- spotlight_details_data |>
 
 
 ## spotlight_chart tests -------------------------------------------------------
+# spotlight_chart() writes an SVG to healthtrendsfiles/Images/, so each test
+# runs in a temporary directory that is deleted afterwards (local_test_dir()
+# is in helper-functions.R)
 test_that("spotlight_chart creates an SVG file", {
+  local_test_dir()
+
   file <- spotlight_chart(
     spotlight_data = spotlight_details_persons,
     spotlight_ind = 90362,
@@ -37,6 +42,8 @@ test_that("spotlight_chart creates an SVG file", {
 })
 
 test_that("spotlight_chart returns correct file naming structure", {
+  local_test_dir()
+
   file <- spotlight_chart(
     spotlight_data = spotlight_details_persons,
     spotlight_ind = 90362,
@@ -48,6 +55,8 @@ test_that("spotlight_chart returns correct file naming structure", {
 })
 
 test_that("spotlight_chart handles NA trimming", {
+  local_test_dir()
+
   test_data <- spotlight_details_persons |>
     mutate(Value = c(NA, 60, 65, NA))
 
@@ -57,6 +66,8 @@ test_that("spotlight_chart handles NA trimming", {
 })
 
 test_that("spotlight_chart handles percentage unit branch", {
+  local_test_dir()
+
   expect_no_error(
     spotlight_chart(
       spotlight_details_persons,
@@ -67,6 +78,8 @@ test_that("spotlight_chart handles percentage unit branch", {
 })
 
 test_that("spotlight_chart returns relative path", {
+  local_test_dir()
+
   file <- spotlight_chart(
     spotlight_details_persons,
     90362,
