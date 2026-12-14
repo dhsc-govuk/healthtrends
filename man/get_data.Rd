@@ -5,16 +5,18 @@
 \title{Get Health trends data from Fingertips}
 \usage{
 get_data(
-  area_codes,
+  area_codes = NULL,
   data_name = "health_trends_data.rds",
-  generate_urls = TRUE
+  generate_urls = TRUE,
+  config_file = "input/config.yaml"
 )
 }
 \arguments{
 \item{area_codes}{Character vector of 9-character ONS area codes. Upper
 tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 "E10") and statistical regions ("E12") are supported. England
-("E92000001") is always included.}
+("E92000001") is always included. If not specified, defaults to England
+and the nine regions.}
 
 \item{data_name}{File name for the saved \code{.rds} file. Defaults to
 \code{"health_trends_data.rds"}.}
@@ -22,6 +24,9 @@ tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 \item{generate_urls}{Logical. If \code{TRUE} (the default), adds Fingertips
 trend, definition and profile URL columns. If \code{FALSE}, those columns are
 added but filled with \code{NA}, which makes the run faster when testing.}
+
+\item{config_file}{Path to the config YAML file. Defaults to
+\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
 }
 \value{
 A data frame with one row per indicator, area, sex and time period,

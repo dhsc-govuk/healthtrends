@@ -146,7 +146,7 @@ try_catch_details_page <- function(topic,
 #' `fix_root_page_links()` strips the leading "../" that `base_url` prepends to
 #' every nav/TOC link. That prefix is only correct for area pages, which render
 #' one directory deep (e.g. `England/overview.html`). The about and
-#' accessibility pages render at the dated-folder root, so their links must be
+#' accessibility pages render at the output folder root, so their links must be
 #' root-relative instead. Edits the rendered HTML file in place.
 #'
 #' @param html_path character, path to the rendered HTML file to rewrite
@@ -166,7 +166,8 @@ fix_root_page_links <- function(html_path) {
 #' `generate_reports()` builds the Health trends in England (HtiE) HTML pages:
 #' an about page, an accessibility statement, and an overview page plus one
 #' details page per topic for England and each requested area. Pages are
-#' rendered with Quarto and written to `output/<today's date>/`.
+#' rendered with Quarto and written to the output folder (`output_path` in the
+#' config file).
 #'
 #' A page that fails to render does not stop the run. Failed pages are listed
 #' in `error_list.csv` in the output folder, and the full errors are printed
@@ -176,7 +177,9 @@ fix_root_page_links <- function(html_path) {
 #'   tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 #'   "E10") and statistical regions ("E12") are supported. England
 #'   ("E92000001") is always included. Defaults to England and the nine
-#'   regions.
+#'   regions. If `NULL`, area codes are taken
+#'   from the config file. If not specified there, defaults to England
+#'   and the nine regions.
 #' @param refresh_data Logical. If `TRUE` (the default), pulls fresh data from
 #'   the Fingertips API and saves it as `health_trends_data.rds` in the output
 #'   folder (`output_path` in the config file). If `FALSE`, reuses that file,
@@ -194,16 +197,27 @@ fix_root_page_links <- function(html_path) {
 #' }
 #' @export
 generate_reports <- function(
-  area_codes = c(
-    "E92000001", "E12000001", "E12000002", "E12000003",
-    "E12000004", "E12000005", "E12000006", "E12000007",
-    "E12000008", "E12000009"
-  ),
+  area_codes = NULL,
   refresh_data = TRUE,
   config_file = "input/config.yaml"
 ) {
   # set config for session
   set_config(config_nm = "config", config_file = config_file)
+
+  # If area_codes is NULL, get values from config
+  if (is.null(area_codes)) {
+    area_codes <- config::get(
+      value = "area_codes",
+      config = "production"
+    )
+  }
+
+  # If area_codes is still NULL, default to England and all regions
+  if (is.null(area_codes)) {
+    area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
+                    "E12000004", "E12000005", "E12000006", "E12000007",
+                    "E12000008", "E12000009")
+  }
 
   # Check area codes are correct type
   if (!is.character(area_codes) ||
@@ -320,6 +334,15 @@ generate_reports <- function(
     }
   }
 
+  # get output path from config and create the folder if it doesn't exist.
+  # This happens before the data step, as the data file is saved here too.
+  output_path <- config::get(
+    value = "output_path",
+    config = "production"
+  )
+
+  dir_create(output_path)
+
   data_name <- "health_trends_data.rds"
 
   # check data exists or create data
@@ -359,16 +382,6 @@ generate_reports <- function(
     distinct(.data$AreaCode, .data$AreaName)
 
   cat("\nCreating HTML output\n")
-
-  # get output path from config
-  output_path <- config::get(
-    value = "output_path",
-    config = "production"
-  )
-
-  if (!(file.exists(output_path))) {
-    dir.create(output_path)
-  }
 
   ## About page
 
