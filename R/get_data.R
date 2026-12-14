@@ -95,12 +95,15 @@ remove_incomplete_region_data <- function(data) {
 #' @param area_codes Character vector of 9-character ONS area codes. Upper
 #'   tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 #'   "E10") and statistical regions ("E12") are supported. England
-#'   ("E92000001") is always included.
+#'   ("E92000001") is always included. If not specified, defaults to England
+#'   and the nine regions.
 #' @param data_name File name for the saved `.rds` file. Defaults to
 #'   `"health_trends_data.rds"`.
 #' @param generate_urls Logical. If `TRUE` (the default), adds Fingertips
 #'   trend, definition and profile URL columns. If `FALSE`, those columns are
 #'   added but filled with `NA`, which makes the run faster when testing.
+#' @param config_file Path to the config YAML file. Defaults to
+#' `"input/config.yaml"`, which [import_healthtrends_files()] creates.
 #'
 #' @return A data frame with one row per indicator, area, sex and time period,
 #'   containing values, confidence limits, indicator metadata and Fingertips
@@ -112,15 +115,49 @@ remove_incomplete_region_data <- function(data) {
 #' df <- get_data(area_codes = c("E12000007"), generate_urls = FALSE)
 #' }
 #' @export
-get_data <- function(area_codes,
+get_data <- function(area_codes = NULL,
                      data_name = "health_trends_data.rds",
-                     generate_urls = TRUE) {
+                     generate_urls = TRUE,
+                     config_file = "input/config.yaml") {
   # ---- Setup ----
+  # set config for session
+  set_config(config_nm = "config", config_file = config_file)
+
+  # If area_codes is NULL, get values from config
+  if (is.null(area_codes)) {
+    area_codes <- config::get(
+      value = "area_codes",
+      config = "production"
+    )
+  }
+
+  # If area_codes is still NULL, default to England and all regions
+  if (is.null(area_codes)) {
+    area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
+                    "E12000004", "E12000005", "E12000006", "E12000007",
+                    "E12000008", "E12000009")
+  }
+
+  # error check for data_name
+  if (((!is.character(data_name)) ||
+         (str_sub(data_name, -4) != ".rds"))) {
+    stop('data_name must be a character string ending in ".rds"',
+         call. = FALSE)
+  }
+
+  # error check for generate_urls
+  if (!rlang::is_bool(generate_urls)) {
+    stop('The generate_urls argument must be a single TRUE or FALSE value.',
+         call. = FALSE)
+  }
 
   # Force England to be included
   if (!("E92000001" %in% area_codes)) {
     area_codes <- c(area_codes, "E92000001")
   }
+
+  # correct any superseded Barnsley/Sheffield codes to the codes Fingertips holds
+  area_codes <- correct_superseded_codes(area_codes)
 
   # Get area types ids
   areatypeid_lookup <- area_type_lookup()
