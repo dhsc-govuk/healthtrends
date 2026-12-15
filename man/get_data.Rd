@@ -7,7 +7,6 @@
 get_data(
   area_codes = NULL,
   data_name = "health_trends_data.rds",
-  generate_urls = TRUE,
   config_file = "input/config.yaml"
 )
 }
@@ -20,10 +19,6 @@ and the nine regions.}
 
 \item{data_name}{File name for the saved \code{.rds} file. Defaults to
 \code{"health_trends_data.rds"}.}
-
-\item{generate_urls}{Logical. If \code{TRUE} (the default), adds Fingertips
-trend, definition and profile URL columns. If \code{FALSE}, those columns are
-added but filled with \code{NA}, which makes the run faster when testing.}
 
 \item{config_file}{Path to the config YAML file. Defaults to
 \code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
@@ -42,6 +37,6 @@ and saves the result to \verb{healthtrendsfiles/data/<data_name>}.
 \examples{
 \dontrun{
 import_healthtrends_files()
-df <- get_data(area_codes = c("E12000007"), generate_urls = FALSE)
+df <- get_data(area_codes = c("E12000007"))
 }
 }
