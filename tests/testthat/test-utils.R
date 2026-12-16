@@ -1277,6 +1277,11 @@ test_that("get_area_codes retrieves area codes from config", {
 })
 
 test_that("get_area_codes defaults to England and regions, when input and config are NULL", {
+  withr::local_envvar(
+    R_CONFIG_FILE = Sys.getenv("R_CONFIG_FILE"),
+    R_CONFIG_ACTIVE = Sys.getenv("R_CONFIG_ACTIVE")
+  )
+
   set_config(
     config_nm = "no_area_codes",
     config_file = test_path("conf", "test-config.yaml")
