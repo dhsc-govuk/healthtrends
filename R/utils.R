@@ -1494,9 +1494,9 @@ set_config <- function(config_nm = "production",
 
   # error check config_file name
   if (((!is.character(config_file)) ||
-       (str_sub(config_file, -5) != ".yaml"))) {
+         (str_sub(config_file, -5) != ".yaml"))) {
     rlang::abort('config_file must be a character string ending in ".yaml"',
-         call. = FALSE)
+                 call. = FALSE)
   }
 
   if (!file.exists(config_file)) {
