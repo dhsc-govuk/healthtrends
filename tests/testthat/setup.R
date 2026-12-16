@@ -25,7 +25,8 @@ if (grepl("testthat", getwd(), fixed = TRUE)) {
 
 # set config for testing
 Sys.setenv(
-  R_CONFIG_FILE = testthat::test_path("conf", "test-config.yaml")
+  R_CONFIG_FILE = testthat::test_path("conf", "test-config.yaml"),
+  R_CONFIG_ACTIVE = "production"
 )
 
 # fingertipsR checks the API is up by requesting the Fingertips homepage,
