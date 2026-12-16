@@ -988,10 +988,36 @@ test_that("get_indicators errors when topic_names is not a single TRUE or FALSE"
 
 ## set_config-------------------------------------------------------------------
 test_that(
+  "error if config name is not a string ",
+  {
+    expect_error(
+      set_config(config_nm = 1234),
+      "config_nm must be a character string"
+    )
+  }
+)
+
+test_that(
+  'error if config file is not a character string ending in ".yaml"',
+  {
+    expect_error(
+      set_config(config_file = 1234),
+      'config_file must be a character string ending in ".yaml"'
+    )
+
+    expect_error(
+      set_config(config_file = "not_a_yaml.csv"),
+      'config_file must be a character string ending in ".yaml"'
+    )
+  }
+)
+
+test_that(
   "error if config file doesn't exist",
   {
     expect_error(
-      set_config(config_file = "not_a_config.yaml")
+      set_config(config_file = "not_a_config.yaml"),
+      "Configuration file does not exist:"
     )
   }
 )
