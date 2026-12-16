@@ -1620,3 +1620,36 @@ area_type_lookup <- function() {
     AreaTypeID = c(15,    6,     502,   502,   502,   502)
   )
 }
+
+
+#------------------------------------------------------------------------------#
+#' Get area codes
+#'
+#' Returns the supplied area codes, or retrieves them from the config.
+#' If neither is available, defaults to England and all nine regions.
+#'
+#' @param area_codes Character vector of 9-character ONS area codes.
+#' Defaults to `NULL`.
+#'
+#' @return character vector of area codes
+get_area_codes <- function(area_codes = NULL) {
+
+  # If area codes is populated, return area codes
+  if (!is.null(area_codes)) {
+    return(area_codes)
+  }
+
+  # If area_codes is NULL, get values from config
+  if (is.null(area_codes)) {
+    area_codes <- config::get("area_codes")
+  }
+
+  # If area_codes is still NULL, default to England and all regions
+  if (is.null(area_codes)) {
+    return(c("E92000001", "E12000001", "E12000002", "E12000003",
+             "E12000004", "E12000005", "E12000006", "E12000007",
+             "E12000008", "E12000009"))
+  }
+
+  return(area_codes)
+}
