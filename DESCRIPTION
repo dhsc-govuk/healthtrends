@@ -1,6 +1,6 @@
 Package: healthtrends
 Title: Generates 'Health Trends' style reports
-Version: 1.0.0.9000
+Version: 1.0.0.9001
 Authors@R: c( 
     person("Marika", "Kulesza", , "Marika.Kulesza@dhsc.gov.uk", role = c("aut", "cre")),
     person("Olivia", "Box Power",  , "olivia.boxpower@dhsc.gov.uk", c("ctb")),

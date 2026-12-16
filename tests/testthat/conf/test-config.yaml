@@ -1,9 +1,10 @@
 default:
-# run options
+  # run options
   use_saved_data: TRUE
-  sample: FALSE
 
 production:
+  # run options
+  use_saved_data: TRUE
   # input data, specs and templates
   indicator_spec: "./healthtrendsfiles/IndicatorList.csv" # can be NULL if only using template data
   # file path signposting
