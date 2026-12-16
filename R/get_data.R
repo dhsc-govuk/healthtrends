@@ -123,17 +123,8 @@ get_data <- function(area_codes = NULL,
   # set config for session
   set_config(config_nm = "production", config_file = config_file)
 
-  # If area_codes is NULL, get values from config
-  if (is.null(area_codes)) {
-    area_codes <- config::get("area_codes")
-  }
-
-  # If area_codes is still NULL, default to England and all regions
-  if (is.null(area_codes)) {
-    area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
-                    "E12000004", "E12000005", "E12000006", "E12000007",
-                    "E12000008", "E12000009")
-  }
+  # Get area codes from input, config, or defaults
+  area_codes <- get_area_codes(area_codes)
 
   # error check for data_name
   if (((!is.character(data_name)) ||
