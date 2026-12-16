@@ -1027,7 +1027,7 @@ test_that(
   {
     expect_invisible(
       set_config(
-        config_nm = "config",
+        config_nm = "production",
         config_file = test_path("conf", "test-config.yaml")
       )
     )
@@ -1039,7 +1039,7 @@ test_that(
 
     expect_identical(
       Sys.getenv("R_CONFIG_ACTIVE"),
-      "config"
+      "production"
     )
   }
 )
@@ -1249,5 +1249,47 @@ test_that("get_spotlight_df selects one indicator per topic", {
   expect_equal(
     n_distinct(spotlight_df$IndicatorID),
     n_distinct(spotlight_df$TopicName)
+  )
+})
+
+# get_area_codes----------------------------------------------------------------
+test_that("get_area_codes returns supplied area codes", {
+  area_codes <- c("E92000001", "E12000001")
+
+  expect_equal(
+    get_area_codes(area_codes),
+    area_codes
+  )
+})
+
+test_that("get_area_codes retrieves area codes from config", {
+  set_config(
+    config_nm = "production",
+    config_file = test_path("conf", "test-config.yaml")
+  )
+
+  expected <- config::get("area_codes")
+
+  expect_equal(
+    get_area_codes(),
+    expected
+  )
+})
+
+test_that("get_area_codes defaults to England and regions, when input and config are NULL", {
+  set_config(
+    config_nm = "no_area_codes",
+    config_file = test_path("conf", "test-config.yaml")
+  )
+
+  expected <- c(
+    "E92000001", "E12000001", "E12000002", "E12000003",
+    "E12000004", "E12000005", "E12000006", "E12000007",
+    "E12000008", "E12000009"
+  )
+
+  expect_equal(
+    get_area_codes(),
+    expected
   )
 })
