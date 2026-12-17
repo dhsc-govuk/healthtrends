@@ -659,6 +659,7 @@ get_data <- function(area_codes = NULL,
 
   cat(data_note)
 
-  df
+  # do not print to console
+  invisible(df)
 }
 #------------------------------------------------------------------------------#
