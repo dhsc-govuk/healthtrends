@@ -321,10 +321,7 @@ generate_reports <- function(
 
   # get output path from config and create the folder if it doesn't exist.
   # This happens before the data step, as the data file is saved here too.
-  output_path <- config::get(
-    value = "output_path",
-    config = "production"
-  )
+  output_path <- config::get("output_path")
 
   dir_create(output_path)
 

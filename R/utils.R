@@ -1610,7 +1610,7 @@ set_header <- function(title = NULL,
 #' @return character string, file path to the data file
 #' @noRd
 get_data_path <- function(data_name = "health_trends_data.rds") {
-  output_path <- config::get(value = "output_path", config = "production")
+  output_path <- config::get("output_path")
   file.path(output_path, data_name)
 }
 
