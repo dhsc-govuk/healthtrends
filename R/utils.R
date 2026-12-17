@@ -91,7 +91,7 @@ profile_owner <- function(indicators) {
   }
 
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # Get url to api for fingertips profile owner metadata
   url_prof_own <- paste0(
@@ -125,7 +125,7 @@ profile_owner <- function(indicators) {
 #' @noRd
 find_other_profile <- function(indicators, areatypeid) {
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # find which profile contains data for missing inds
   other_prof <- fingertipsR::get_fingertips_api(
@@ -205,7 +205,7 @@ find_other_profile <- function(indicators, areatypeid) {
 #' @noRd
 get_valid_area_codes <- function(areatypeids) {
 
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   areatypeids |>
     unique() |>
@@ -359,7 +359,7 @@ na_threshold_check <- function(data, na_area_codes, na_threshold) {
 #' @noRd
 
 select_age <- function(data) {
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
   data <- data |>
     select("IndicatorID", "Age") |>
     distinct() |>
@@ -497,7 +497,7 @@ select_tp <- function(data, tp_threshold) {
 #' and timeperiod order
 #' @noRd
 complete_trend <- function(indicators, tp_threshold) {
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # get url for fingertips API
   url_trend <- paste0(
@@ -608,7 +608,7 @@ get_simple_name <- function(all_meta, ind) {
 #' fingertips links
 #' @noRd
 fingertips_link <- function(data, data_name) {
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # get all rows which need distinct fingertips links
   distinct_link_df <- data |>
@@ -718,7 +718,7 @@ fingertips_link <- function(data, data_name) {
 #' @noRd
 profile_link <- function(data, ind_df) {
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
   # select profiles used in HtiE
   ind_id <- data |>
     pull(.data$IndicatorID) |>
@@ -906,7 +906,7 @@ get_indicator_csv <- function(as_df = TRUE) {
     rlang::abort(message = "`as_df` must be a single TRUE or FALSE value.")
   }
 
-  ind_file_path <- config::get(value = "indicator_spec", config = "production")
+  ind_file_path <- config::get("indicator_spec")
 
   if (!file.exists(ind_file_path)) {
     rlang::abort(paste0(
@@ -1466,8 +1466,21 @@ add_url_columns <- function(data, data_name, ind_df) {
 #' @param config_file character string, location of and name of config file to be use
 #'
 #' @noRd
-set_config <- function(config_nm = "config",
+set_config <- function(config_nm = "production",
                        config_file = "input/config.yaml") {
+  # error check config_nm
+  if (!is.character(config_nm)) {
+    rlang::abort("config_nm must be a character string",
+                 call. = FALSE)
+  }
+
+  # error check config_file name
+  if (((!is.character(config_file)) ||
+         (str_sub(config_file, -5) != ".yaml"))) {
+    rlang::abort('config_file must be a character string ending in ".yaml"',
+                 call. = FALSE)
+  }
+
   if (!file.exists(config_file)) {
     rlang::abort(paste("Configuration file does not exist:", config_file))
   }
@@ -1588,4 +1601,34 @@ area_type_lookup <- function() {
     prefix     = c("E92", "E12", "E06", "E08", "E09", "E10"),
     AreaTypeID = c(15,    6,     502,   502,   502,   502)
   )
+}
+
+
+#------------------------------------------------------------------------------#
+#' Get area codes
+#'
+#' Returns the supplied area codes, or retrieves them from the config.
+#' If neither is available, defaults to England and all nine regions.
+#'
+#' @param area_codes Character vector of 9-character ONS area codes.
+#' Defaults to `NULL`.
+#'
+#' @return character vector of area codes
+get_area_codes <- function(area_codes = NULL) {
+
+  # If area codes is populated, return area codes
+  if (!is.null(area_codes)) {
+    return(area_codes)
+  }
+
+  area_codes <- config::get("area_codes")
+
+  # If area_codes is still NULL, default to England and all regions
+  if (is.null(area_codes)) {
+    area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
+                    "E12000004", "E12000005", "E12000006", "E12000007",
+                    "E12000008", "E12000009")
+  }
+
+  area_codes
 }

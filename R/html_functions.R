@@ -64,10 +64,7 @@ html_sidebar <- function(topics, selected_topic = "%", area_name) {
 
   html <- '<br><ul class="app-subnav__section">'
 
-  base_url <- config::get(
-    value = "base_url",
-    config = "production"
-  )
+  base_url <- config::get("base_url")
 
   for (topic in topics) {
     topic2 <- str_to_lower(str_replace_all(topic, " ", "_"))
