@@ -1277,6 +1277,7 @@ test_that("get_data_path defaults to health_trends_data.rds", {
   )
 })
 
+
 test_that("get_data_path no longer points at healthtrendsfiles/data", {
   testthat::local_mocked_bindings(
     get = function(...) "output",
@@ -1284,8 +1285,9 @@ test_that("get_data_path no longer points at healthtrendsfiles/data", {
   )
 
   expect_no_match(get_data_path(), "healthtrendsfiles")
+})
 
-  
+
 # get_area_codes----------------------------------------------------------------
 test_that("get_area_codes returns supplied area codes", {
   area_codes <- c("E92000001", "E12000001")
