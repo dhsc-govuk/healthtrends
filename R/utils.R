@@ -87,7 +87,7 @@ remove_meta_html <- function(meta_list) {
 #' @noRd
 profile_owner <- function(inds) {
   if (is.null(inds)) {
-    stop("indicators must have an input")
+    stop("inds must have an input")
   }
 
   # get api address from config
