@@ -1415,8 +1415,7 @@ format_definition <- function(definition) {
 #' Add URL columns to the data
 #'
 #' `add_url_columns` adds Fingertips trend, definition, and profile URL columns
-#' to the data frame, along with the lower case profile and indicator names
-#' used in the link text.
+#' to the data frame.
 #'
 #' @param data dataframe, the prepared data frame to add URL columns to
 #' @param data_name character string, name of rds file to be outputted,
