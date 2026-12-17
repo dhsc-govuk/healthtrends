@@ -78,10 +78,7 @@ cat(
   paste0(
     '<p class="lead">Health trends in England presents information about the health of people in England and how it has changed over time. Topics presented include risk factors, disease prevalence and outcomes. Find out more ',
     '<a href ="',
-    base_url <- config::get(
-      value = "base_url",
-      config = "production"
-    ),
+    base_url <- config::get("base_url"),
     'about.html">about Health trends in England</a>.</p>',
     '<p class="lead">This overview page presents a headline indicator for each topic. Click through to see more detailed information on each topic.</p>'
   )

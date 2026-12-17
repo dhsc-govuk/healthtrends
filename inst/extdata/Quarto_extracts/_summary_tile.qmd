@@ -57,10 +57,7 @@ cat(paste0('<div class="card h-100 bg-light">'))
 cat(
   paste0(
     '<h2 class="card-header"><a href="',
-    base_url <- config::get(
-      value = "base_url",
-      config = "production"
-    ),
+    base_url <- config::get("base_url"),
     stringr::str_replace_all(area_name, " ", "_"), '/',
     stringr::str_replace_all(stringr::str_to_lower(selected_topic), " ", "_"),
     '.html">',
@@ -76,10 +73,7 @@ cat(paste0('<div class="card-body d-flex flex-column">'))
 cat(
   paste0(
     '<h3 class="card-title"><a class="card-title" href="',
-    base_url <- config::get(
-      value = "base_url",
-      config = "production"
-    ),
+    base_url <- config::get("base_url"),
     stringr::str_replace_all(area_name, " ", "_"), '/',
     stringr::str_replace_all(stringr::str_to_lower(selected_topic), " ", "_"),
     '.html" tabindex="-1">',
@@ -131,10 +125,7 @@ cat(
     '{fig-alt="', healthtrends:::dynamic_text(spotlight_data, area_name, n_sex),
     '" tabindex="-1"}]',
     '(/',
-    base_url <- config::get(
-      value = "base_url",
-      config = "production"
-    ),
+    base_url <- config::get("base_url"),
     stringr::str_replace_all(area_name, " ", "_"), '/',
     stringr::str_replace_all(stringr::str_to_lower(selected_topic), " ", "_"),
     '.html)',
@@ -146,10 +137,7 @@ cat(
 cat(
   paste0(
     '<a href="',
-    base_url <- config::get(
-      value = "base_url",
-      config = "production"
-    ),
+    base_url <- config::get("base_url"),
     stringr::str_replace_all(area_name, " ", "_"), '/',
     stringr::str_replace_all(stringr::str_to_lower(selected_topic), " ", "_"),
     '.html" class="card-link" tabindex="-1"> See more ',

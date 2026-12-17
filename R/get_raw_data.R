@@ -27,10 +27,7 @@ get_raw_data <- function(own_prof_all,
                          area_codes,
                          areatypeid) {
 
-  api_url <- config::get(
-    value = "api_url",
-    config = "production"
-  )
+  api_url <- config::get("api_url")
 
   # get original set of indicators
   indicators <- own_prof_all$IndicatorID
@@ -107,10 +104,7 @@ fetch_missing_data <- function(own_prof_all,
   # get original set of indicators
   indicators <- own_prof_all$IndicatorID
 
-  api_url <- config::get(
-    value = "api_url",
-    config = "production"
-  )
+  api_url <- config::get("api_url")
 
   # Get missing data for area using other profiles -----------------------------
   missing_inds <- get_missing_inds(indicators, initial_data)
