@@ -1262,12 +1262,8 @@ test_that("get_area_codes returns supplied area codes", {
   )
 })
 
-test_that("get_area_codes retrieves area codes from config", {
-  set_config(
-    config_nm = "production",
-    config_file = test_path("conf", "test-config.yaml")
-  )
-
+test_that("get_area_codes retrieves area codes from config, when none supplied", {
+  # use active test-config configuration
   expected <- config::get("area_codes")
 
   expect_equal(
