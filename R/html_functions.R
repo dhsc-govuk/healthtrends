@@ -31,10 +31,7 @@ html_title_dropdown <- function(selected_area_name, all_area_names, topic = "Ove
 
   # remove selected area from list to avoid duplication
   areas2 <- all_area_names[!all_area_names == selected_area_name]
-  base_url <- config::get(
-    value = "base_url",
-    config = "production"
-  )
+  base_url <- config::get("base_url")
 
   for (area in areas2) {
     area2 <- str_to_lower(str_replace_all(area, " ", "_"))
@@ -135,10 +132,7 @@ html_toc <- function(topic, area_name = "", section_titles) {
 
   html <- '<ul class="app-subnav__section" style="font-size: 18px;">'
 
-  base_url <- config::get(
-    value = "base_url",
-    config = "production"
-  )
+  base_url <- config::get("base_url")
 
   for (title in section_titles) {
     # change punctuation for URL
