@@ -499,7 +499,7 @@ select_tp <- function(data, tp_threshold) {
 #' @return dataframe with indicator ID, complete time periods, age, year range
 #' and timeperiod order
 #' @noRd
-complete_trend <- function(indicators, tp_threshold) {
+complete_trend <- function(inds, tp_threshold) {
   api_url <- config::get("api_url")
 
   # get url for fingertips API
