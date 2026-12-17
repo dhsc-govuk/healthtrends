@@ -7,7 +7,7 @@
 #' @noRd
 get_metadata <- function(inds) {
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # Make the API call using the extracted indicator IDs
   all_meta_selected_inds <- fingertipsR::get_fingertips_api(
@@ -121,22 +121,10 @@ get_data <- function(area_codes = NULL,
                      config_file = "input/config.yaml") {
   # ---- Setup ----
   # set config for session
-  set_config(config_nm = "config", config_file = config_file)
+  set_config(config_nm = "production", config_file = config_file)
 
-  # If area_codes is NULL, get values from config
-  if (is.null(area_codes)) {
-    area_codes <- config::get(
-      value = "area_codes",
-      config = "production"
-    )
-  }
-
-  # If area_codes is still NULL, default to England and all regions
-  if (is.null(area_codes)) {
-    area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
-                    "E12000004", "E12000005", "E12000006", "E12000007",
-                    "E12000008", "E12000009")
-  }
+  # Get area codes from input, config, or defaults
+  area_codes <- get_area_codes(area_codes)
 
   # error check for data_name
   if (((!is.character(data_name)) ||
@@ -168,7 +156,7 @@ get_data <- function(area_codes = NULL,
   # TODO: error handling for areas that are not Eng, regions, or utlas
 
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
   # get indicators
   ind_df <- get_indicator_csv(as_df = TRUE)
   inds <- ind_df$IndicatorID
