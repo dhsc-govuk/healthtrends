@@ -2,10 +2,10 @@
 
 #' `get_metadata` gets fingertips metadata for all indicators and saves to data folder
 #'
-#' @param indicators numeric vector, all indicators IDs
+#' @param inds numeric vector, all indicators IDs
 #' @return list, metadata list for all indicators
 #' @noRd
-get_metadata <- function(indicators) {
+get_metadata <- function(inds) {
   # get api address from config
   api_url <- config::get("api_url")
 
@@ -14,7 +14,7 @@ get_metadata <- function(indicators) {
     paste0(
       api_url,
       "indicator_metadata/by_indicator_id?indicator_ids=",
-      paste0(as.character(indicators), collapse = "%2C"),
+      paste0(as.character(inds), collapse = "%2C"),
       "&include_definition=yes"
     )
   )
@@ -160,7 +160,7 @@ get_data <- function(area_codes = NULL,
   api_url <- config::get("api_url")
   # get indicators
   ind_df <- get_indicator_csv(as_df = TRUE)
-  indicators <- ind_df$IndicatorID
+  inds <- ind_df$IndicatorID
 
   # Set threshold for the minimum number of time points
   tp_threshold_upper <- 4 # upper geog
@@ -176,11 +176,11 @@ get_data <- function(area_codes = NULL,
   area_code_upper <- "E92000001"
   area_codes_lower <- area_codes[area_codes != area_code_upper]
 
-  if (is.null(indicators)) {
+  if (is.null(inds)) {
     stop("indicators must have an input")
   }
 
-  if (!(is.numeric(indicators))) {
+  if (!(is.numeric(inds))) {
     stop("indicators must be of type numeric")
   }
 
@@ -191,7 +191,7 @@ get_data <- function(area_codes = NULL,
   # start timer to time execution at indicator level
   start_time <- Sys.time()
 
-  all_meta <- get_metadata(indicators)
+  all_meta <- get_metadata(inds)
 
   end_time <- Sys.time()
   duration <- round(difftime(end_time, start_time, units = "mins"), 2)
@@ -209,7 +209,7 @@ get_data <- function(area_codes = NULL,
   # start timer to time execution at indicator level
   start_time <- Sys.time()
 
-  own_prof_all <- profile_owner(indicators)
+  own_prof_all <- profile_owner(inds)
 
   end_time <- Sys.time()
   duration <- round(difftime(end_time, start_time, units = "mins"), 2)
@@ -339,7 +339,7 @@ get_data <- function(area_codes = NULL,
 
   # get complete time periods and main age category for indicators
   complete_trend_df <- complete_trend(
-    indicators = reduced_inds,
+    inds = reduced_inds,
     tp_threshold = tp_threshold_upper
   ) |>
     unique()
@@ -459,16 +459,16 @@ get_data <- function(area_codes = NULL,
 
   if (nrow(below_lower_threshold_df) > 0) {
     removed_tp_text <- below_lower_threshold_df |>
-      distinct(AreaName, IndicatorID) |>
-      group_by(AreaName) |>
+      distinct(.data$AreaName, .data$IndicatorID) |>
+      group_by(.data$AreaName) |>
       summarise(
-        indicators = paste(IndicatorID, collapse = ", "),
+        inds = paste(.data$IndicatorID, collapse = ", "),
         .groups = "drop"
       ) |>
       mutate(
-        text = paste0(AreaName, " - ", indicators)
+        text = paste0(.data$AreaName, " - ", .data$inds)
       ) |>
-      pull(text) |>
+      pull("text") |>
       paste(collapse = "\n")
 
     warning(
@@ -534,16 +534,16 @@ get_data <- function(area_codes = NULL,
 
   if (nrow(below_lower_na_threshold_df) > 0) {
     removed_na_text <- below_lower_na_threshold_df |>
-      distinct(AreaName, IndicatorID) |>
-      group_by(AreaName) |>
+      distinct(.data$AreaName, .data$IndicatorID) |>
+      group_by(.data$AreaName) |>
       summarise(
-        indicators = paste(IndicatorID, collapse = ", "),
+        inds = paste(.data$IndicatorID, collapse = ", "),
         .groups = "drop"
       ) |>
       mutate(
-        text = paste0(AreaName, " - ", indicators)
+        text = paste0(.data$AreaName, " - ", .data$inds)
       ) |>
-      pull(text) |>
+      pull("text") |>
       paste(collapse = "\n")
 
     warning(

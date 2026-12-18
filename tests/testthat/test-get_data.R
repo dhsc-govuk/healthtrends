@@ -20,7 +20,7 @@ own_prof_all <- suppress_encoding_warning(
     file.path("..", "mock_data", "profile_owner"),
     {
       profile_owner(
-        indicators = c(253, 20401, 90362)
+        inds = c(253, 20401, 90362)
       )
     }
   )
@@ -159,7 +159,7 @@ other_prof <- suppress_encoding_warning(
     file.path("..", "mock_data", "find_other_profile", "success"),
     {
       find_other_profile(
-        indicators = c(253, 90362),
+        inds = c(253, 90362),
         areatypeid = 6
       )
     }
@@ -189,7 +189,7 @@ test_that("Warns for missing indicators", {
       {
         expect_warning(
           result <- find_other_profile(
-            indicators = c(253, 000001),
+            inds = c(253, 000001),
             areatypeid = 6
           ),
           "missing indicators"
@@ -214,7 +214,7 @@ test_that("Warns for missing indicators and passes an empty dataframe", {
       {
         expect_warning(
           result <- find_other_profile(
-            indicators = c(000001),
+            inds = c(000001),
             areatypeid = 6
           ),
           "missing indicators"
@@ -229,10 +229,10 @@ test_that("Warns for missing indicators and passes an empty dataframe", {
 
 
 ## get_missing_inds ------------------------------------------------------------
-indicators <- own_prof_all$IndicatorID
+inds <- own_prof_all$IndicatorID
 
 missing_inds <- get_missing_inds(
-  indicators,
+  inds,
   initial_data
 )
 
@@ -251,7 +251,7 @@ all_meta <- suppress_encoding_warning(
   with_mock_dir(
     file.path("..", "mock_data", "get_metadata"),
     {
-      get_metadata(indicators)
+      get_metadata(inds)
     }
   )
 )
@@ -259,7 +259,7 @@ all_meta <- suppress_encoding_warning(
 test_that("get_metadata returns a named list keyed by indicator", {
   expect_type(all_meta, "list")
   expect_gt(length(all_meta), 0)
-  expect_true(all(as.character(unique(indicators)) %in% names(all_meta)))
+  expect_true(all(as.character(unique(inds)) %in% names(all_meta)))
 })
 
 test_that("each indicator's metadata contains a Descriptive sublist", {
@@ -358,7 +358,7 @@ test_that("clean_html errors on invalid input", {
 # COMPLETE TREND ----
 # ---------------------------------------------------------------------------- #
 
-indicators <- c(90366L, 90631L, 20401L, 92517L, 93563L, 91183L, 91101L, 253L, 93574L, 92313L, 94175L)
+inds <- c(90366L, 90631L, 20401L, 92517L, 93563L, 91183L, 91101L, 253L, 93574L, 92313L, 94175L)
 
 ## complete_trend --------------------------------------------------------------
 
@@ -366,7 +366,7 @@ complete_trend_df <- suppress_encoding_warning(
   with_mock_dir(
     file.path("..", "mock_data", "complete_trend"),
     complete_trend(
-      indicators = indicators,
+      inds = inds,
       tp_threshold = 4
     )
   )
@@ -386,7 +386,7 @@ test_that("complelete trend data contains expected columns", {
 })
 
 test_that("complelete trend data contains all indicators passed in", {
-  expect_true(all(indicators %in% unique(complete_trend_df$IndicatorID)))
+  expect_true(all(inds %in% unique(complete_trend_df$IndicatorID)))
 })
 
 # other tests:
@@ -474,12 +474,12 @@ tp_threshold_lower <- 2
 na_threshold_upper <- 4
 na_threshold_lower <- 2
 
-make_dummy_rows <- function(indicator_id,
+make_dummy_rows <- function(ind_id,
                             area_name,
                             area_code,
                             values) {
   tibble::tibble(
-    IndicatorID = indicator_id,
+    IndicatorID = ind_id,
     AreaName    = area_name,
     AreaCode    = area_code,
     Sex         = "Persons",
