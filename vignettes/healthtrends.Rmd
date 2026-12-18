@@ -140,19 +140,15 @@ Key points:
   are supported. See *Choosing area codes* below.
 * `data_name` sets the output file name (default `"health_trends_data.rds"`).
   Use a different name to keep a test dataset separate from the main one.
-* `generate_urls = FALSE` skips building the Fingertips link columns (they are
-  created but left as `NA`). This is noticeably faster and is handy when you are
-  only testing the data step.
 * `config_file` is the path to the config YAML file. Defaults to 
   `"input/config.yaml"`, which `import_healthtrends_files()` creates.
 
 ```{r get-data-test}
-# A quicker run for testing: custom file name, no link columns
+# Save a test dataset under its own file name
 get_data(
-  area_codes    = "E12000004",
-  data_name     = "test_data.rds",
-  generate_urls = FALSE,
-  config_file   = "input/config.yaml"
+  area_codes  = "E12000004",
+  data_name   = "test_data.rds",
+  config_file = "input/config.yaml"
 )
 ```
 

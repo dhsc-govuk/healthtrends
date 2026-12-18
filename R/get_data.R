@@ -100,9 +100,6 @@ remove_incomplete_region_data <- function(data) {
 #'   and the nine regions.
 #' @param data_name File name for the saved `.rds` file. Defaults to
 #'   `"health_trends_data.rds"`.
-#' @param generate_urls Logical. If `TRUE` (the default), adds Fingertips
-#'   trend, definition and profile URL columns. If `FALSE`, those columns are
-#'   added but filled with `NA`, which makes the run faster when testing.
 #' @param config_file Path to the config YAML file. Defaults to
 #' `"input/config.yaml"`, which [import_healthtrends_files()] creates.
 #'
@@ -113,12 +110,11 @@ remove_incomplete_region_data <- function(data) {
 #' @examples
 #' \dontrun{
 #' import_healthtrends_files()
-#' df <- get_data(area_codes = c("E12000007"), generate_urls = FALSE)
+#' df <- get_data(area_codes = c("E12000007"))
 #' }
 #' @export
 get_data <- function(area_codes = NULL,
                      data_name = "health_trends_data.rds",
-                     generate_urls = TRUE,
                      config_file = "input/config.yaml") {
   # ---- Setup ----
   # set config for session
@@ -131,12 +127,6 @@ get_data <- function(area_codes = NULL,
   if (((!is.character(data_name)) ||
          (str_sub(data_name, -4) != ".rds"))) {
     stop('data_name must be a character string ending in ".rds"',
-         call. = FALSE)
-  }
-
-  # error check for generate_urls
-  if (!rlang::is_bool(generate_urls)) {
-    stop('The generate_urls argument must be a single TRUE or FALSE value.',
          call. = FALSE)
   }
 
@@ -592,8 +582,7 @@ get_data <- function(area_codes = NULL,
   df_url <- add_url_columns(
     data = df_dp,
     data_name = data_name,
-    ind_df = ind_df,
-    generate_urls = generate_urls
+    ind_df = ind_df
   )
 
 
