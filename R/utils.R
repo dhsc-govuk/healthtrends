@@ -1416,33 +1416,15 @@ format_definition <- function(definition) {
 #' Add URL columns to the data
 #'
 #' `add_url_columns` adds Fingertips trend, definition, and profile URL columns
-#' to the data frame. If `generate_urls` is FALSE, all URL columns are added
-#' as NA.
+#' to the data frame.
 #'
 #' @param data dataframe, the prepared data frame to add URL columns to
 #' @param data_name character string, name of rds file to be outputted,
 #' either the main data or user test data
 #' @param ind_df dataframe, must contain IndicatorID and ProfileID columns
-#' @param generate_urls logical, default TRUE to generate fingertips url
-#' columns. FALSE creates column names, but all NA values. FALSE can be used to
-#' reduce data generation time when only testing data
 #' @return dataframe with URL columns appended
 #' @noRd
-add_url_columns <- function(data, data_name, ind_df, generate_urls = TRUE) {
-  if (!generate_urls) {
-    return(
-      data |>
-        mutate(
-          TrendURL = NA,
-          DefinitionURL = NA,
-          CSVProfileUrlKey = NA,
-          ProfileURL = NA,
-          ProfNameLC = NA,
-          IndicatorNameLC = NA
-        )
-    )
-  }
-
+add_url_columns <- function(data, data_name, ind_df) {
   # Add fingertips links columns: trends and definitions
   fingertips_link_df <- fingertips_link(data = data, data_name)
 

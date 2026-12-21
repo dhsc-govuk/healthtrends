@@ -637,8 +637,7 @@ df_url <- suppress_acronym_warning(
         add_url_columns(
           data = df_dp,
           data_name = data_name,
-          ind_df = ind_df,
-          generate_urls = TRUE
+          ind_df = ind_df
         )
       }
     )

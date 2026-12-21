@@ -7,7 +7,6 @@
 get_data(
   area_codes = NULL,
   data_name = "health_trends_data.rds",
-  generate_urls = TRUE,
   config_file = "input/config.yaml"
 )
 }
@@ -21,17 +20,14 @@ and the nine regions.}
 \item{data_name}{File name for the saved \code{.rds} file. Defaults to
 \code{"health_trends_data.rds"}.}
 
-\item{generate_urls}{Logical. If \code{TRUE} (the default), adds Fingertips
-trend, definition and profile URL columns. If \code{FALSE}, those columns are
-added but filled with \code{NA}, which makes the run faster when testing.}
-
 \item{config_file}{Path to the config YAML file. Defaults to
 \code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
 }
 \value{
 A data frame with one row per indicator, area, sex and time period,
 containing values, confidence limits, indicator metadata and Fingertips
-URLs. The same data frame is saved to \verb{<output_path>/<data_name>}.
+URLs. The data frame is saved to \verb{<output_path>/<data_name>}.
+It can also be assigned to an object in R for further use.
 }
 \description{
 \code{get_data()} pulls data and metadata for every indicator in the indicator
@@ -43,6 +39,6 @@ is set in the config file.
 \examples{
 \dontrun{
 import_healthtrends_files()
-df <- get_data(area_codes = c("E12000007"), generate_urls = FALSE)
+df <- get_data(area_codes = c("E12000007"))
 }
 }
