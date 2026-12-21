@@ -74,7 +74,8 @@ import_healthtrends_files()
 It creates three folders at the top level of your working directory:
 
 * `healthtrendsfiles/` — the Quarto templates and styling.
-* `input/` — a copy of `config.yaml` (used to reach the Fingertips API).
+* `input/` — a copy of `config.yaml` (used to reach the Fingertips API, and
+  where you can set the area codes and the dataset file name).
 * `output/` — where the saved dataset and the finished HTML reports are
   written.
 
@@ -122,8 +123,9 @@ header persists in `healthtrendsfiles/` between report runs.
 `get_data()` downloads the indicator data from Fingertips, applies the project's
 quality checks (minimum number of time points, missing-value thresholds and
 regional completeness) and saves the result as a `.rds` file in the output
-folder (`output_path` in the config file, `output/` by default). It also
-returns the data frame, so you can inspect it.
+folder (`output_path` in the config file, `output/` by default). The file is
+named by `data_name` in the config file (`"health_trends_data.rds"` by
+default). It also returns the data frame, so you can inspect it.
 
 ```{r get-data}
 htie_data <- get_data(
@@ -138,17 +140,17 @@ Key points:
 * **Supported areas.** Only 2023 upper tier local authorities (codes starting
   `E06`, `E08`, `E09` or `E10`) and statistical regions (codes starting `E12`)
   are supported. See *Choosing area codes* below.
-* `data_name` sets the output file name (default `"health_trends_data.rds"`).
-  Use a different name to keep a test dataset separate from the main one.
-* `config_file` is the path to the config YAML file. Defaults to 
+* **File name.** The dataset file name is set by `data_name` in the config
+  file, not by an argument. See *Naming the dataset* below.
+* `config_file` is the path to the config YAML file. Defaults to
   `"input/config.yaml"`, which `import_healthtrends_files()` creates.
 
 ```{r get-data-test}
-# Save a test dataset under its own file name
+# Use a different config file, e.g. one whose data_name keeps a test dataset
+# separate from the main one
 get_data(
   area_codes  = "E12000004",
-  data_name   = "test_data.rds",
-  config_file = "input/config.yaml"
+  config_file = "input/config_test.yaml"
 )
 ```
 
@@ -178,8 +180,8 @@ The `refresh_data` argument decides where the data comes from:
 * `refresh_data = TRUE` (default) refreshes the dataset from the API first, by
   calling `get_data()` internally. Use this for a normal run.
 * `refresh_data = FALSE` reuses the existing `.rds` already saved in the
-  output folder. This is faster and works offline, but stops with an error if
-  no dataset has been created yet.
+  output folder under the config's `data_name`. This is faster and works
+  offline, but stops with an error if that dataset has not been created yet.
 
 ```{r generate-nofetch}
 # Re-render from the data already on disk, without hitting the API
@@ -212,6 +214,37 @@ generate_reports(
 
 Area codes passed directly to `generate_reports()` take priority over those
 in the config file.
+
+## Naming the dataset
+
+The dataset file name is set only in the config file, with `data_name` under
+`production`. `get_data()` saves to this file and `generate_reports()` reads
+from it, so both always use the same dataset. If `data_name` is not set, the
+default `"health_trends_data.rds"` is used.
+
+```yaml
+production:
+  data_name: "test_data.rds"
+```
+
+`data_name` must be a file name (not a path) ending in `.rds`; the file is
+always saved in the output folder (`output_path`). A different name is useful
+for keeping a test dataset separate from the main one. You can also keep a
+separate config file for testing and point both functions at it with
+`config_file`:
+
+```{r data-name-config}
+get_data(
+  area_codes  = "E12000004",
+  config_file = "input/config_test.yaml"
+)
+
+generate_reports(
+  area_codes   = "E12000004",
+  refresh_data = FALSE,
+  config_file  = "input/config_test.yaml"
+)
+```
 
 ## Choosing area codes
 

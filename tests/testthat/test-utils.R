@@ -1265,9 +1265,13 @@ test_that("get_data_path builds the path from output_path in config", {
   )
 })
 
-test_that("get_data_path defaults to health_trends_data.rds", {
+# get_data_path() also reads data_name from the config (via get_data_name()),
+# so these mocks answer per setting. data_name = NULL means "not in config".
+test_that("get_data_path defaults to health_trends_data.rds when data_name is not in config", {
   testthat::local_mocked_bindings(
-    get = function(...) "output",
+    get = function(value, ...) {
+      switch(value, output_path = "output", data_name = NULL)
+    },
     .package = "config"
   )
 
@@ -1277,10 +1281,11 @@ test_that("get_data_path defaults to health_trends_data.rds", {
   )
 })
 
-
 test_that("get_data_path no longer points at healthtrendsfiles/data", {
   testthat::local_mocked_bindings(
-    get = function(...) "output",
+    get = function(value, ...) {
+      switch(value, output_path = "output", data_name = NULL)
+    },
     .package = "config"
   )
 
