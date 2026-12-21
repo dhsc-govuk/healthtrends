@@ -104,7 +104,7 @@ remove_incomplete_region_data <- function(data) {
 #'
 #' @return A data frame with one row per indicator, area, sex and time period,
 #' containing values, confidence limits, indicator metadata and Fingertips
-#' URLs. The data frame is saved to healthtrendsfiles/data/<data_name>.
+#' URLs. The data frame is saved to `<output_path>/<data_name>`.
 #' It can also be assigned to an object in R for further use.
 #'
 #' @examples
