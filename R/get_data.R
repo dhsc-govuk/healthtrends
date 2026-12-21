@@ -187,9 +187,9 @@ get_data <- function(area_codes = NULL,
   end_time <- Sys.time()
   duration <- round(difftime(end_time, start_time, units = "mins"), 2)
   cat("  Metadata generation completed in ",
-      duration,
-      " minutes\n",
-      sep = ""
+    duration,
+    " minutes\n",
+    sep = ""
   )
 
 
@@ -205,9 +205,9 @@ get_data <- function(area_codes = NULL,
   end_time <- Sys.time()
   duration <- round(difftime(end_time, start_time, units = "mins"), 2)
   cat("  Profiles ID generation completed in ",
-      duration,
-      " minutes\n",
-      sep = ""
+    duration,
+    " minutes\n",
+    sep = ""
   )
 
 
@@ -365,14 +365,14 @@ get_data <- function(area_codes = NULL,
 
   add_tps <- df_remove |>
     right_join(complete_trend_area,
-               by = join_by(
-                 "IndicatorID",
-                 "Timeperiod",
-                 "AreaCode",
-                 "Sex",
-                 "Age",
-                 "TimeperiodSortable"
-               )
+      by = join_by(
+        "IndicatorID",
+        "Timeperiod",
+        "AreaCode",
+        "Sex",
+        "Age",
+        "TimeperiodSortable"
+      )
     ) |>
     select(
       "IndicatorID",
@@ -440,12 +440,12 @@ get_data <- function(area_codes = NULL,
   # Remove indicators which are below lower geog threshold for those areas only
   df_threshold_lower <- df_threshold_upper |>
     anti_join(below_lower_threshold_df,
-              by = join_by(
-                "IndicatorID",
-                "AreaCode",
-                "Sex",
-                "Age"
-              )
+      by = join_by(
+        "IndicatorID",
+        "AreaCode",
+        "Sex",
+        "Age"
+      )
     )
 
   if (nrow(below_lower_threshold_df) > 0) {
@@ -515,12 +515,12 @@ get_data <- function(area_codes = NULL,
   # Remove indicators which are below lower geog threshold for those areas only
   df_na_threshold_lower <- df_na_threshold_upper |>
     anti_join(below_lower_na_threshold_df,
-              by = join_by(
-                "IndicatorID",
-                "AreaCode",
-                "Sex",
-                "Age"
-              )
+      by = join_by(
+        "IndicatorID",
+        "AreaCode",
+        "Sex",
+        "Age"
+      )
     )
 
   if (nrow(below_lower_na_threshold_df) > 0) {
