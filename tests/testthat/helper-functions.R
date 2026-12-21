@@ -38,6 +38,15 @@ suppress_encoding_warning <- function(expr) {
   )
 }
 
+# Runs the calling test inside a temporary directory that is deleted when the
+# test ends. Use it in any test that writes files (e.g. spotlight chart SVGs),
+# so nothing is left behind in tests/testthat. See R Packages (2e), 14.3.7.
+local_test_dir <- function(env = parent.frame()) {
+  tmp <- withr::local_tempdir(.local_envir = env)
+  withr::local_dir(tmp, .local_envir = env)
+  invisible(tmp)
+}
+
 # This function silences the expected capitalisation warnings from
 # lowercase_except_acronyms() (e.g. 'the acronym "NHS" remains capitalised').
 # Any other warning still shows.

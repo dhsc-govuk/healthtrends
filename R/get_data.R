@@ -2,10 +2,10 @@
 
 #' `get_metadata` gets fingertips metadata for all indicators and saves to data folder
 #'
-#' @param indicators numeric vector, all indicators IDs
+#' @param inds numeric vector, all indicators IDs
 #' @return list, metadata list for all indicators
 #' @noRd
-get_metadata <- function(indicators) {
+get_metadata <- function(inds) {
   # get api address from config
   api_url <- config::get("api_url")
 
@@ -14,7 +14,7 @@ get_metadata <- function(indicators) {
     paste0(
       api_url,
       "indicator_metadata/by_indicator_id?indicator_ids=",
-      paste0(as.character(indicators), collapse = "%2C"),
+      paste0(as.character(inds), collapse = "%2C"),
       "&include_definition=yes"
     )
   )
@@ -90,7 +90,8 @@ remove_incomplete_region_data <- function(data) {
 #' `get_data()` pulls data and metadata for every indicator in the indicator
 #' specification CSV from the Fingertips API, for England and the requested
 #' areas. It applies the HtiE filtering rules, adds Fingertips link columns
-#' and saves the result to `healthtrendsfiles/data/<data_name>`.
+#' and saves the result to `<output_path>/<data_name>`, where `output_path`
+#' is set in the config file.
 #'
 #' @param area_codes Character vector of 9-character ONS area codes. Upper
 #'   tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
@@ -150,14 +151,14 @@ get_data <- function(area_codes = NULL,
   api_url <- config::get("api_url")
   # get indicators
   ind_df <- get_indicator_csv(as_df = TRUE)
-  indicators <- ind_df$IndicatorID
+  inds <- ind_df$IndicatorID
 
   # Set threshold for the minimum number of time points
   tp_threshold_upper <- 4 # upper geog
   tp_threshold_lower <- 2 # all geogs below upper geog
 
   # Set threshold for the minimum number of non-na values
-  na_threshold_upper <-  4 # upper geog
+  na_threshold_upper <- 4 # upper geog
   na_threshold_lower <- 2 # all geogs below upper geog
 
   # Upper (top-level) geography used for the time point threshold check.
@@ -166,11 +167,11 @@ get_data <- function(area_codes = NULL,
   area_code_upper <- "E92000001"
   area_codes_lower <- area_codes[area_codes != area_code_upper]
 
-  if (is.null(indicators)) {
+  if (is.null(inds)) {
     stop("indicators must have an input")
   }
 
-  if (!(is.numeric(indicators))) {
+  if (!(is.numeric(inds))) {
     stop("indicators must be of type numeric")
   }
 
@@ -181,7 +182,7 @@ get_data <- function(area_codes = NULL,
   # start timer to time execution at indicator level
   start_time <- Sys.time()
 
-  all_meta <- get_metadata(indicators)
+  all_meta <- get_metadata(inds)
 
   end_time <- Sys.time()
   duration <- round(difftime(end_time, start_time, units = "mins"), 2)
@@ -199,7 +200,7 @@ get_data <- function(area_codes = NULL,
   # start timer to time execution at indicator level
   start_time <- Sys.time()
 
-  own_prof_all <- profile_owner(indicators)
+  own_prof_all <- profile_owner(inds)
 
   end_time <- Sys.time()
   duration <- round(difftime(end_time, start_time, units = "mins"), 2)
@@ -269,8 +270,10 @@ get_data <- function(area_codes = NULL,
   miss_yr <- setdiff(unique(df$IndicatorID), unique(df_yr$IndicatorID))
 
   if (length(miss_yr) > 0) {
-    warning(paste0("The following indicators do not have annual data and have been removed: \n",
-                   paste(miss_yr, collapse = ", ")))
+    warning(paste0(
+      "The following indicators do not have annual data and have been removed: \n",
+      paste(miss_yr, collapse = ", ")
+    ))
   }
 
   # filter to "Persons" as default
@@ -287,21 +290,25 @@ get_data <- function(area_codes = NULL,
   # ---- Core formatting ----
   # format data frame
   df_selected <- df_sex |>
-    mutate(AreaName = str_remove_all(.data$AreaName,
-                                     " region \\(statistical\\)")) |>
-    select("IndicatorID",
-           "IndicatorName",
-           "AreaCode",
-           "AreaName",
-           "AreaType",
-           "Timeperiod",
-           "Sex",
-           "Age",
-           "Value",
-           "LowerCI95.0limit",
-           "UpperCI95.0limit",
-           "Count",
-           "TimeperiodSortable") |>
+    mutate(AreaName = str_remove_all(
+      .data$AreaName,
+      " region \\(statistical\\)"
+    )) |>
+    select(
+      "IndicatorID",
+      "IndicatorName",
+      "AreaCode",
+      "AreaName",
+      "AreaType",
+      "Timeperiod",
+      "Sex",
+      "Age",
+      "Value",
+      "LowerCI95.0limit",
+      "UpperCI95.0limit",
+      "Count",
+      "TimeperiodSortable"
+    ) |>
     distinct()
 
 
@@ -323,16 +330,18 @@ get_data <- function(area_codes = NULL,
 
   # get complete time periods and main age category for indicators
   complete_trend_df <- complete_trend(
-    indicators = reduced_inds,
+    inds = reduced_inds,
     tp_threshold = tp_threshold_upper
   ) |>
     unique()
 
   # add a completed TimeperiodSortable column
   complete_trend_df <- complete_trend_df |>
-    mutate(TimeperiodSortable = str_remove(.data$Timeperiod, "^[^0-9]*"),
-           TimeperiodSortable = str_sub(.data$TimeperiodSortable, start = 1, end = 4),
-           TimeperiodSortable = as.integer(.data$TimeperiodSortable) * 10000)
+    mutate(
+      TimeperiodSortable = str_remove(.data$Timeperiod, "^[^0-9]*"),
+      TimeperiodSortable = str_sub(.data$TimeperiodSortable, start = 1, end = 4),
+      TimeperiodSortable = as.integer(.data$TimeperiodSortable) * 10000
+    )
 
   complete_trend_area <- df_remove |>
     select("IndicatorID", "AreaCode") |>
@@ -356,17 +365,21 @@ get_data <- function(area_codes = NULL,
 
   add_tps <- df_remove |>
     right_join(complete_trend_area,
-      by = join_by("IndicatorID",
-                   "Timeperiod",
-                   "AreaCode",
-                   "Sex",
-                   "Age",
-                   "TimeperiodSortable")
+      by = join_by(
+        "IndicatorID",
+        "Timeperiod",
+        "AreaCode",
+        "Sex",
+        "Age",
+        "TimeperiodSortable"
+      )
     ) |>
-    select("IndicatorID",
-           "AreaCode",
-           "Timeperiod":"TimeperiodOrder",
-           "TimeperiodSortable")
+    select(
+      "IndicatorID",
+      "AreaCode",
+      "Timeperiod":"TimeperiodOrder",
+      "TimeperiodSortable"
+    )
 
   # add complete timeperiod rows to dataframe and include only main age category
   df_tp <- df_remove |>
@@ -427,24 +440,26 @@ get_data <- function(area_codes = NULL,
   # Remove indicators which are below lower geog threshold for those areas only
   df_threshold_lower <- df_threshold_upper |>
     anti_join(below_lower_threshold_df,
-              by = join_by("IndicatorID",
-                           "AreaCode",
-                           "Sex",
-                           "Age"))
+      by = join_by(
+        "IndicatorID",
+        "AreaCode",
+        "Sex",
+        "Age"
+      )
+    )
 
   if (nrow(below_lower_threshold_df) > 0) {
-
     removed_tp_text <- below_lower_threshold_df |>
-      distinct(AreaName, IndicatorID) |>
-      group_by(AreaName) |>
+      distinct(.data$AreaName, .data$IndicatorID) |>
+      group_by(.data$AreaName) |>
       summarise(
-        indicators = paste(IndicatorID, collapse = ", "),
+        inds = paste(.data$IndicatorID, collapse = ", "),
         .groups = "drop"
       ) |>
       mutate(
-        text = paste0(AreaName, " - ", indicators)
+        text = paste0(.data$AreaName, " - ", .data$inds)
       ) |>
-      pull(text) |>
+      pull("text") |>
       paste(collapse = "\n")
 
     warning(
@@ -500,24 +515,26 @@ get_data <- function(area_codes = NULL,
   # Remove indicators which are below lower geog threshold for those areas only
   df_na_threshold_lower <- df_na_threshold_upper |>
     anti_join(below_lower_na_threshold_df,
-              by = join_by("IndicatorID",
-                           "AreaCode",
-                           "Sex",
-                           "Age"))
+      by = join_by(
+        "IndicatorID",
+        "AreaCode",
+        "Sex",
+        "Age"
+      )
+    )
 
   if (nrow(below_lower_na_threshold_df) > 0) {
-
     removed_na_text <- below_lower_na_threshold_df |>
-      distinct(AreaName, IndicatorID) |>
-      group_by(AreaName) |>
+      distinct(.data$AreaName, .data$IndicatorID) |>
+      group_by(.data$AreaName) |>
       summarise(
-        indicators = paste(IndicatorID, collapse = ", "),
+        inds = paste(.data$IndicatorID, collapse = ", "),
         .groups = "drop"
       ) |>
       mutate(
-        text = paste0(AreaName, " - ", indicators)
+        text = paste0(.data$AreaName, " - ", .data$inds)
       ) |>
-      pull(text) |>
+      pull("text") |>
       paste(collapse = "\n")
 
     warning(
@@ -620,8 +637,11 @@ get_data <- function(area_codes = NULL,
 
   # could also exclude: "AreaCode", "AreaType", "OwnerProfileName"
 
-  # save the data into an rds file
-  file_path <- file.path("healthtrendsfiles", "data", data_name)
+  # save the data into an rds file in the output folder
+  file_path <- get_data_path(data_name)
+
+  # create the output folder if it doesn't exist yet
+  dir_create(path_dir(file_path))
 
   readr::write_rds(df, file_path)
 
@@ -629,6 +649,7 @@ get_data <- function(area_codes = NULL,
 
   cat(data_note)
 
-  df
+  # do not print to console
+  invisible(df)
 }
 #------------------------------------------------------------------------------#

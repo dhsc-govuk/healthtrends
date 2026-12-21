@@ -20,9 +20,9 @@ from the config file. If not specified there, defaults to England
 and the nine regions.}
 
 \item{refresh_data}{Logical. If \code{TRUE} (the default), pulls fresh data from
-the Fingertips API and saves it to
-\code{healthtrendsfiles/data/health_trends_data.rds}. If \code{FALSE}, reuses that
-file, which must already exist.}
+the Fingertips API and saves it as \code{health_trends_data.rds} in the output
+folder (\code{output_path} in the config file). If \code{FALSE}, reuses that file,
+which must already exist.}
 
 \item{config_file}{Path to the config YAML file. Defaults to
 \code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
@@ -31,7 +31,8 @@ file, which must already exist.}
 \code{generate_reports()} builds the Health trends in England (HtiE) HTML pages:
 an about page, an accessibility statement, and an overview page plus one
 details page per topic for England and each requested area. Pages are
-rendered with Quarto and written to \verb{output/<today's date>/}.
+rendered with Quarto and written to the output folder (\code{output_path} in the
+config file).
 }
 \details{
 A page that fails to render does not stop the run. Failed pages are listed

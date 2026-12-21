@@ -33,7 +33,8 @@ It can also be assigned to an object in R for further use.
 \code{get_data()} pulls data and metadata for every indicator in the indicator
 specification CSV from the Fingertips API, for England and the requested
 areas. It applies the HtiE filtering rules, adds Fingertips link columns
-and saves the result to \verb{healthtrendsfiles/data/<data_name>}.
+and saves the result to \verb{<output_path>/<data_name>}, where \code{output_path}
+is set in the config file.
 }
 \examples{
 \dontrun{
