@@ -1,6 +1,6 @@
 Package: healthtrends
 Title: Generates 'Health Trends' style reports
-Version: 1.0.0
+Version: 1.0.0.9005
 Authors@R: c( 
     person("Marika", "Kulesza", , "Marika.Kulesza@dhsc.gov.uk", role = c("aut", "cre")),
     person("Olivia", "Box Power",  , "olivia.boxpower@dhsc.gov.uk", c("ctb")),
@@ -37,11 +37,11 @@ Imports:
     utils,
     stats,
     config,
-    janitor
+    janitor,
+    rlang
 Suggests: 
     httptest,
     knitr,
-    rlang,
     rmarkdown,
     testthat (>= 3.0.0),
     tibble,
@@ -50,7 +50,6 @@ Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 Remotes:
     ropensci/fingertipsR
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
 LazyData: true
 VignetteBuilder: knitr
-RoxygenNote: 7.3.3

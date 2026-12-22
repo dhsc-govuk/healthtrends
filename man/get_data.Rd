@@ -4,39 +4,42 @@
 \alias{get_data}
 \title{Get Health trends data from Fingertips}
 \usage{
-get_data(
-  area_codes,
-  data_name = "health_trends_data.rds",
-  generate_urls = TRUE
-)
+get_data(area_codes = NULL, config_file = "input/config.yaml")
 }
 \arguments{
 \item{area_codes}{Character vector of 9-character ONS area codes. Upper
 tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 "E10") and statistical regions ("E12") are supported. England
-("E92000001") is always included.}
+("E92000001") is always included. If \code{NULL} (the default), area codes are
+taken from the config file. If not specified there, defaults to England
+and the nine regions.}
 
-\item{data_name}{File name for the saved \code{.rds} file. Defaults to
-\code{"health_trends_data.rds"}.}
-
-\item{generate_urls}{Logical. If \code{TRUE} (the default), adds Fingertips
-trend, definition and profile URL columns. If \code{FALSE}, those columns are
-added but filled with \code{NA}, which makes the run faster when testing.}
+\item{config_file}{Path to the config YAML file. Defaults to
+\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates. The
+dataset file name is read from \code{data_name} in this file.}
 }
 \value{
 A data frame with one row per indicator, area, sex and time period,
 containing values, confidence limits, indicator metadata and Fingertips
-URLs. The same data frame is saved to \verb{healthtrendsfiles/data/<data_name>}.
+URLs. The data frame is saved to \verb{<output_path>/<data_name>}.
+It can also be assigned to an object in R for further use.
 }
 \description{
 \code{get_data()} pulls data and metadata for every indicator in the indicator
 specification CSV from the Fingertips API, for England and the requested
 areas. It applies the HtiE filtering rules, adds Fingertips link columns
-and saves the result to \verb{healthtrendsfiles/data/<data_name>}.
+and saves the result to \verb{<output_path>/<data_name>}, where \code{output_path}
+and \code{data_name} are set in the config file.
+}
+\details{
+The file name is set only by \code{data_name} in the config file (see
+\code{config_file}). If \code{data_name} is not set there, the default
+\code{"health_trends_data.rds"} is used. \code{\link[=generate_reports]{generate_reports()}} reads the same
+setting, so both functions always use the same dataset.
 }
 \examples{
 \dontrun{
 import_healthtrends_files()
-df <- get_data(area_codes = c("E12000007"), generate_urls = FALSE)
+df <- get_data(area_codes = c("E12000007"))
 }
 }

@@ -1,4 +1,23 @@
 #------------------------------------------------------------------------------#
+#' Delete the spotlight chart SVGs
+#'
+#' `delete_spotlight_svgs()` deletes the chart images that `spotlight_chart()`
+#' saves while the summary pages render. The charts are embedded in the
+#' rendered HTML, so the SVG files are not needed once the pages are made.
+#' The Images folder only holds these charts, so every SVG in it is deleted.
+#'
+#' @param images_dir character, folder the charts are saved in
+#' @return invisibly, character vector of the deleted file paths
+#' @noRd
+delete_spotlight_svgs <- function(images_dir = "healthtrendsfiles/Images") {
+  svg_files <- list.files(images_dir, pattern = "\\.svg$", full.names = TRUE)
+  unlink(svg_files)
+
+  invisible(svg_files)
+}
+
+
+#------------------------------------------------------------------------------#
 #' Create summary page with try catch
 #'
 #' `try_catch_summary_page()` generates the summary page with error handling
@@ -146,7 +165,7 @@ try_catch_details_page <- function(topic,
 #' `fix_root_page_links()` strips the leading "../" that `base_url` prepends to
 #' every nav/TOC link. That prefix is only correct for area pages, which render
 #' one directory deep (e.g. `England/overview.html`). The about and
-#' accessibility pages render at the dated-folder root, so their links must be
+#' accessibility pages render at the output folder root, so their links must be
 #' root-relative instead. Edits the rendered HTML file in place.
 #'
 #' @param html_path character, path to the rendered HTML file to rewrite
@@ -166,7 +185,8 @@ fix_root_page_links <- function(html_path) {
 #' `generate_reports()` builds the Health trends in England (HtiE) HTML pages:
 #' an about page, an accessibility statement, and an overview page plus one
 #' details page per topic for England and each requested area. Pages are
-#' rendered with Quarto and written to `output/<today's date>/`.
+#' rendered with Quarto and written to the output folder (`output_path` in the
+#' config file).
 #'
 #' A page that fails to render does not stop the run. Failed pages are listed
 #' in `error_list.csv` in the output folder, and the full errors are printed
@@ -175,14 +195,17 @@ fix_root_page_links <- function(html_path) {
 #' @param area_codes Character vector of 9-character ONS area codes. Upper
 #'   tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 #'   "E10") and statistical regions ("E12") are supported. England
-#'   ("E92000001") is always included. Defaults to England and the nine
-#'   regions.
+#'   ("E92000001") is always included. If `NULL` (the default), area codes are
+#'   taken from the config file. If not specified there, defaults to England
+#'   and the nine regions.
 #' @param refresh_data Logical. If `TRUE` (the default), pulls fresh data from
-#'   the Fingertips API and saves it to
-#'   `healthtrendsfiles/data/health_trends_data.rds`. If `FALSE`, reuses that
-#'   file, which must already exist.
+#'   the Fingertips API with [get_data()] and saves it as `data_name` in the
+#'   output folder (`output_path` in the config file). If `FALSE`, reuses that
+#'   file, which must already exist. `data_name` is set in the config file and
+#'   defaults to `"health_trends_data.rds"`.
 #' @param config_file Path to the config YAML file. Defaults to
-#'   `"input/config.yaml"`, which [import_healthtrends_files()] creates.
+#'   `"input/config.yaml"`, which [import_healthtrends_files()] creates. Area
+#'   codes and the dataset file name (`data_name`) can be set in this file.
 #'
 #' @seealso [import_healthtrends_files()] to set up the working directory,
 #'   [set_header()] to customise the page header.
@@ -194,27 +217,26 @@ fix_root_page_links <- function(html_path) {
 #' }
 #' @export
 generate_reports <- function(
-  area_codes = c("E92000001", "E12000001", "E12000002", "E12000003",
-                 "E12000004", "E12000005", "E12000006", "E12000007",
-                 "E12000008", "E12000009"),
+  area_codes = NULL,
   refresh_data = TRUE,
   config_file = "input/config.yaml"
 ) {
   # set config for session
-  set_config(config_nm = "config", config_file = config_file)
+  set_config(config_nm = "production", config_file = config_file)
+
+  # Get area codes from input, config, or defaults
+  area_codes <- get_area_codes(area_codes)
 
   # Check area codes are correct type
   if (!is.character(area_codes) ||
         !isTRUE(all(nchar(area_codes) == 9)) ||
         !isTRUE(all(str_sub(area_codes, 1, 3) %in%
                       c("E06", "E08", "E09", "E10", "E12", "E92")))) {
-
     stop(
       "area_codes should be a character vector or 9 digit ONS areacodes. ",
       "Only UTLA areas (2023 boundaries) and statistical regions are supported.",
       call. = FALSE
     )
-
   }
 
   # correct any superseded Barnsley/Sheffield codes to the codes Fingertips holds
@@ -224,17 +246,16 @@ generate_reports <- function(
   # area in Fingertips rather than reported on their own. Each row names the
   # area it is usually combined with and that area's code.
   combined_areas <- data.frame(
-    code      = c("E06000053",       "E09000001"),
-    name      = c("Isles of Scilly", "City of London"),
-    neighbour = c("Cornwall",        "Hackney"),
-    nbr_code  = c("E06000052",       "E09000012"),
+    code = c("E06000053", "E09000001"),
+    name = c("Isles of Scilly", "City of London"),
+    neighbour = c("Cornwall", "Hackney"),
+    nbr_code = c("E06000052", "E09000012"),
     stringsAsFactors = FALSE
   )
 
   hits <- combined_areas[combined_areas$code %in% area_codes, ]
 
   if (nrow(hits) > 0) {
-
     # one line per affected area, reused in both the stop and warning messages
     area_lines <- paste0(
       sprintf(
@@ -280,10 +301,7 @@ generate_reports <- function(
   }
 
   # get api address from config
-  api_url <- config::get(
-    value = "api_url",
-    config = "production"
-  )
+  api_url <- config::get("api_url")
 
   # error check for api_url word
   if (
@@ -321,25 +339,39 @@ generate_reports <- function(
     }
   }
 
-  data_name <- "health_trends_data.rds"
+  # get output path from config and create the folder if it doesn't exist.
+  # This happens before the data step, as the data file is saved here too.
+  output_path <- config::get("output_path")
+
+  dir_create(output_path)
+
+  # Get dataset file name from config, or default
+  data_name <- get_data_name()
 
   # check data exists or create data
-  if (!refresh_data && !file.exists(file.path("healthtrendsfiles", "data", data_name))) {
+  if (!refresh_data && !file.exists(get_data_path(data_name))) {
     rlang::abort(
-      "Dataset does not exist. Set `refresh_data = TRUE` to create it."
+      paste0(
+        "Dataset `", get_data_path(data_name), "` does not exist. ",
+        "Set `refresh_data = TRUE` to create it, or check `data_name` and ",
+        "`output_path` in the config file."
+      )
     )
   }
 
   area_codes <- c("E92000001", area_codes[area_codes != "E92000001"])
 
   if (refresh_data) {
-    # get all_data and save as an rds file
-    get_data(area_codes = area_codes,
-             data_name = data_name)
+    # get all_data and save as an rds file. Pass config_file on so get_data()
+    # uses the same config (and so the same data_name) as this run.
+    get_data(
+      area_codes = area_codes,
+      config_file = config_file
+    )
   }
 
   # Read in data file
-  file_path <- file.path("healthtrendsfiles", "data", data_name)
+  file_path <- get_data_path(data_name)
   all_data <- readr::read_rds(file_path) |>
     filter(.data$AreaCode %in% area_codes)
 
@@ -358,16 +390,6 @@ generate_reports <- function(
     distinct(.data$AreaCode, .data$AreaName)
 
   cat("\nCreating HTML output\n")
-
-  # get output path from config
-  output_path <- config::get(
-    value = "output_path",
-    config = "production"
-  )
-
-  if (!(file.exists(output_path))) {
-    dir.create(output_path)
-  }
 
   ## About page
 
@@ -418,6 +440,10 @@ generate_reports <- function(
     col2 = character(),
     col3 = character()
   )
+
+  # The spotlight chart SVGs are embedded in the summary pages, so delete them
+  # once rendering finishes, including if the run stops early with an error
+  on.exit(delete_spotlight_svgs(), add = TRUE)
 
   # Loop through areas to render
   for (area_code in area_codes) {

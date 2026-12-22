@@ -81,17 +81,17 @@ remove_meta_html <- function(meta_list) {
 #' `profile_owner` pulls profile owner ID, name and URL key from fingertips for
 #' specified indicators
 #'
-#' @param indicators numeric vector, IDs of the indicators of interest
+#' @param inds numeric vector, IDs of the indicators of interest
 #' @return dataframe with IndicatorID, OwnerProfileId, OwnerProfileName and
 #' OwnerPRfileUrlkey
 #' @noRd
-profile_owner <- function(indicators) {
-  if (is.null(indicators)) {
-    stop("indicators must have an input")
+profile_owner <- function(inds) {
+  if (is.null(inds)) {
+    stop("inds must have an input")
   }
 
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # Get url to api for fingertips profile owner metadata
   url_prof_own <- paste0(
@@ -101,7 +101,7 @@ profile_owner <- function(indicators) {
 
   # Get profile owner dataframe
   profile_owner_df <- fingertipsR::get_fingertips_api(paste0(sprintf(
-    url_prof_own, paste0(indicators, collapse = "%2C%20")
+    url_prof_own, paste0(inds, collapse = "%2C%20")
   ))) |>
     select(-c("IndicatorName")) |>
     rename("IndicatorID" = "IndicatorId") |>
@@ -117,22 +117,22 @@ profile_owner <- function(indicators) {
 #' don't contain data at the specified area type level. Returns the information
 #' for profiles which have data at the specified area type level.
 #'
-#' @param indicators numeric vector, indicator IDs
+#' @param inds numeric vector, indicator IDs
 #' @param areatypeid double, area type ID of interest; 502 for UTLAs, 6 for
 #'  region and 15 for England
 #' @return data frame of indicators and profile information for data at the
 #'  specified area type level
 #' @noRd
-find_other_profile <- function(indicators, areatypeid) {
+find_other_profile <- function(inds, areatypeid) {
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # find which profile contains data for missing inds
   other_prof <- fingertipsR::get_fingertips_api(
     paste0(
       api_url,
       "profiles_containing_indicators?indicator_ids=",
-      paste0(indicators, collapse = "%2C%20"),
+      paste0(inds, collapse = "%2C%20"),
       "&area_type_id=",
       areatypeid
     )
@@ -144,7 +144,7 @@ find_other_profile <- function(indicators, areatypeid) {
         "The following missing indicators did not find an alternative profile for AreaTypeID ",
         areatypeid,
         ": ",
-        paste0(indicators, collapse = ", ")
+        paste0(inds, collapse = ", ")
       ),
       call. = FALSE
     )
@@ -157,12 +157,15 @@ find_other_profile <- function(indicators, areatypeid) {
     return(other_prof)
   }
 
-  # retrieve profile name for each indicator
-  profs <- other_prof |>
+  # retrieve profile name for each indicator (list is named by indicator ID)
+  profile_names <- other_prof |>
     map(\(x) pluck(x, "ProfileName", 1)) |>
-    utils::stack() |>
-    mutate(IndicatorID = as.numeric(as.character(.data$ind))) |>
-    select(!"ind")
+    compact()
+
+  profs <- tibble(
+    values = as.character(unlist(profile_names, use.names = FALSE)),
+    IndicatorID = as.numeric(names(profile_names))
+  )
 
   # find details for each profile
   prof_key <- fingertipsR::get_fingertips_api(paste0(api_url, "profiles")) |>
@@ -175,13 +178,13 @@ find_other_profile <- function(indicators, areatypeid) {
       "OwnerProfileUrlKey" = "Key"
     )
 
-  if (length(setdiff(indicators, prof_key$IndicatorID)) != 0) {
+  if (length(setdiff(inds, prof_key$IndicatorID)) != 0) {
     warning(
       paste0(
         "The following missing indicators did not find an alternative profile for AreaTypeID ",
         areatypeid,
         ": ",
-        paste0(setdiff(indicators, prof_key$IndicatorID), collapse = ", ")
+        paste0(setdiff(inds, prof_key$IndicatorID), collapse = ", ")
       ),
       call. = FALSE
     )
@@ -204,8 +207,7 @@ find_other_profile <- function(indicators, areatypeid) {
 #' @return character vector of valid ONS area codes for the given area type(s)
 #' @noRd
 get_valid_area_codes <- function(areatypeids) {
-
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   areatypeids |>
     unique() |>
@@ -233,7 +235,7 @@ get_valid_area_codes <- function(areatypeids) {
 correct_superseded_codes <- function(area_codes) {
   superseded_areas <- data.frame(
     new_code = c("E08000038", "E08000039"),
-    name     = c("Barnsley",  "Sheffield"),
+    name = c("Barnsley", "Sheffield"),
     old_code = c("E08000016", "E08000019"),
     stringsAsFactors = FALSE
   )
@@ -241,7 +243,6 @@ correct_superseded_codes <- function(area_codes) {
   superseded_hits <- superseded_areas[superseded_areas$new_code %in% area_codes, ]
 
   if (nrow(superseded_hits) > 0) {
-
     # swap each superseded code for the code Fingertips still reports against
     idx <- match(area_codes, superseded_hits$new_code)
     area_codes[!is.na(idx)] <- superseded_hits$old_code[idx[!is.na(idx)]]
@@ -271,14 +272,14 @@ correct_superseded_codes <- function(area_codes) {
 #' Given a set of indicator IDs and a dataframe containing available indicators,
 #' this function identifies which indicators are not present in the dataframe.
 #'
-#' @param indicators numeric vector, containing indicator IDs to check
+#' @param inds numeric vector, containing indicator IDs to check
 #' @param df dataframe, containing an `IndicatorID` column
 #'
 #' @return A vector of indicator IDs that are missing from `df`.
 #' @noRd
-get_missing_inds <- function(indicators, df) {
-  missing_vals <- !indicators %in% unique(df$IndicatorID)
-  indicators[missing_vals]
+get_missing_inds <- function(inds, df) {
+  missing_vals <- !inds %in% unique(df$IndicatorID)
+  inds[missing_vals]
 }
 
 
@@ -306,8 +307,10 @@ tp_threshold_check <- function(data, tp_area_codes, tp_threshold) {
       .data$Age,
       .data$YearRange
     ) |>
-    summarise(n = n_distinct(.data$Timeperiod),
-              .groups = "drop_last") |>
+    summarise(
+      n = n_distinct(.data$Timeperiod),
+      .groups = "drop_last"
+    ) |>
     filter(.data$AreaCode %in% tp_area_codes) |>
     filter(n < tp_threshold)
 
@@ -339,8 +342,10 @@ na_threshold_check <- function(data, na_area_codes, na_threshold) {
       .data$Age,
       .data$YearRange
     ) |>
-    summarise(non_na = sum(!is.na(.data$Value)),
-              .groups = "drop_last") |>
+    summarise(
+      non_na = sum(!is.na(.data$Value)),
+      .groups = "drop_last"
+    ) |>
     filter(.data$AreaCode %in% na_area_codes) |>
     filter(non_na < na_threshold)
 
@@ -359,7 +364,7 @@ na_threshold_check <- function(data, na_area_codes, na_threshold) {
 #' @noRd
 
 select_age <- function(data) {
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
   data <- data |>
     select("IndicatorID", "Age") |>
     distinct() |>
@@ -489,15 +494,15 @@ select_tp <- function(data, tp_threshold) {
 #' All columns included: IndicatorID, Timeperiod, Sex, SexID, Age, AgeID,
 #' YearRange, TimeperiodOrder2, TimeperiodOrder
 #'
-#' @param indicators numeric vector, ID of the indicator of interest
+#' @param inds numeric vector, ID of the indicator of interest
 #' @param tp_threshold numeric, threshold for the minimum number of time points
 #' in a time series. Indicators with time series below this threshold will be
 #' removed
 #' @return dataframe with indicator ID, complete time periods, age, year range
 #' and timeperiod order
 #' @noRd
-complete_trend <- function(indicators, tp_threshold) {
-  api_url <- config::get(value = "api_url", config = "production")
+complete_trend <- function(inds, tp_threshold) {
+  api_url <- config::get("api_url")
 
   # get url for fingertips API
   url_trend <- paste0(
@@ -507,7 +512,7 @@ complete_trend <- function(indicators, tp_threshold) {
 
   # get metadata with complete timeperiods series from fingertips API
   trend_meta_raw <- fingertipsR::get_fingertips_api(paste0(sprintf(
-    url_trend, paste0(indicators, collapse = "%2C%20")
+    url_trend, paste0(inds, collapse = "%2C%20")
   )))
 
 
@@ -608,7 +613,7 @@ get_simple_name <- function(all_meta, ind) {
 #' fingertips links
 #' @noRd
 fingertips_link <- function(data, data_name) {
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
 
   # get all rows which need distinct fingertips links
   distinct_link_df <- data |>
@@ -718,7 +723,7 @@ fingertips_link <- function(data, data_name) {
 #' @noRd
 profile_link <- function(data, ind_df) {
   # get api address from config
-  api_url <- config::get(value = "api_url", config = "production")
+  api_url <- config::get("api_url")
   # select profiles used in HtiE
   ind_id <- data |>
     pull(.data$IndicatorID) |>
@@ -906,7 +911,7 @@ get_indicator_csv <- function(as_df = TRUE) {
     rlang::abort(message = "`as_df` must be a single TRUE or FALSE value.")
   }
 
-  ind_file_path <- config::get(value = "indicator_spec", config = "production")
+  ind_file_path <- config::get("indicator_spec")
 
   if (!file.exists(ind_file_path)) {
     rlang::abort(paste0(
@@ -915,14 +920,14 @@ get_indicator_csv <- function(as_df = TRUE) {
     ))
   }
 
-  indicator_df <- readr::read_csv(ind_file_path, show_col_types = FALSE)
+  ind_df <- readr::read_csv(ind_file_path, show_col_types = FALSE)
 
-  if (nrow(indicator_df) == 0) {
+  if (nrow(ind_df) == 0) {
     rlang::warn("The indicator CSV contains no rows.")
   }
 
   required_cols <- c("IndicatorID", "TopicName")
-  missing_cols <- setdiff(required_cols, names(indicator_df))
+  missing_cols <- setdiff(required_cols, names(ind_df))
 
   if (length(missing_cols) > 0) {
     rlang::abort(c(
@@ -933,7 +938,7 @@ get_indicator_csv <- function(as_df = TRUE) {
     ))
   }
 
-  duplicate_ids <- indicator_df |>
+  duplicate_ids <- ind_df |>
     dplyr::count(.data$IndicatorID, name = "n") |>
     dplyr::filter(n > 1) |>
     dplyr::pull(.data$IndicatorID)
@@ -946,10 +951,10 @@ get_indicator_csv <- function(as_df = TRUE) {
   }
 
   if (as_df) {
-    return(indicator_df)
+    return(ind_df)
   }
 
-  dplyr::pull(indicator_df, .data$IndicatorID)
+  dplyr::pull(ind_df, .data$IndicatorID)
 }
 
 
@@ -990,7 +995,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
     rlang::abort("`topic_names` must be TRUE or FALSE.")
   }
 
-  indicator_df <- get_indicator_csv(as_df = TRUE)
+  ind_df <- get_indicator_csv(as_df = TRUE)
 
   area_type <- recode_values(
     str_sub(area_code, 1, 3),
@@ -1008,7 +1013,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
       c("E06", "E08", "E09", "E10") ~ "UTLA"
     )) |>
     dplyr::distinct(.data$IndicatorID, .data$AreaType) |>
-    dplyr::left_join(indicator_df, by = dplyr::join_by("IndicatorID")) |>
+    dplyr::left_join(ind_df, by = dplyr::join_by("IndicatorID")) |>
     dplyr::arrange(.data$TopicOrder, .data$IndicatorOrder) |>
     filter(.data$AreaType == area_type) |>
     select("IndicatorID", "TopicName")
@@ -1061,20 +1066,20 @@ format_area_name <- function(area_name) {
 #' @noRd
 get_area_indicators <- function(all_data, area_code) {
 
-  indicator_df <- get_indicator_csv(as_df = TRUE)
+  ind_df <- get_indicator_csv(as_df = TRUE)
 
-  area_indicators <- all_data |>
+  area_inds <- all_data |>
     select("IndicatorID", "AreaCode") |>
     filter(.data$AreaCode %in% area_code) |>
     distinct(.data$IndicatorID) |>
     left_join(
-      indicator_df,
+      ind_df,
       by = join_by("IndicatorID")
     ) |>
     arrange(.data$TopicOrder, .data$IndicatorOrder) |>
     select("IndicatorID", "TopicName")
 
-  area_indicators
+  area_inds
 }
 
 #------------------------------------------------------------------------------#
@@ -1095,17 +1100,17 @@ get_area_indicators <- function(all_data, area_code) {
 #' @noRd
 get_spotlight_df <- function(all_data, area_code, spotlight) {
 
-  area_indicators <- get_area_indicators(
+  area_inds <- get_area_indicators(
     all_data = all_data,
     area_code = area_code
   )
 
   if (spotlight == "first") {
-    area_indicators <- area_indicators |>
+    area_inds <- area_inds |>
       distinct(.data$TopicName, .keep_all = TRUE)
   }
 
-  spotlight_df <- area_indicators |>
+  spotlight_df <- area_inds |>
     left_join(
       all_data |>
         filter(.data$AreaCode %in% area_code) |>
@@ -1257,10 +1262,9 @@ data_table <- function(ind_data, area_code, area_name, n_sex) {
 #' `import_healthtrends_files()` copies the Quarto templates, stylesheets and
 #' default config that ship with the package into the working directory, so
 #' that [generate_reports()] can run. It creates:
-#' * `healthtrendsfiles/`, with the templates and empty `data/` and `Images/`
-#'   folders
+#' * `healthtrendsfiles/`, with the templates and an empty `Images/` folder
 #' * `input/`, with the default `config.yaml`
-#' * `output/`
+#' * `output/`, where the data file and reports are saved
 #'
 #' @param overwrite Logical. If `TRUE` (the default), copies a fresh set of
 #'   files, replacing existing ones. This undoes any changes made with
@@ -1306,9 +1310,6 @@ import_healthtrends_files <- function(overwrite = TRUE) {
   # Setup folder structure
   if (!dir_exists("output")) {
     dir_create("output")
-  }
-  if (!dir_exists("healthtrendsfiles/data")) {
-    dir_create("healthtrendsfiles/data")
   }
   if (!dir_exists("healthtrendsfiles/Images")) {
     dir_create("healthtrendsfiles/Images")
@@ -1415,33 +1416,15 @@ format_definition <- function(definition) {
 #' Add URL columns to the data
 #'
 #' `add_url_columns` adds Fingertips trend, definition, and profile URL columns
-#' to the data frame. If `generate_urls` is FALSE, all URL columns are added
-#' as NA.
+#' to the data frame.
 #'
 #' @param data dataframe, the prepared data frame to add URL columns to
 #' @param data_name character string, name of rds file to be outputted,
 #' either the main data or user test data
 #' @param ind_df dataframe, must contain IndicatorID and ProfileID columns
-#' @param generate_urls logical, default TRUE to generate fingertips url
-#' columns. FALSE creates column names, but all NA values. FALSE can be used to
-#' reduce data generation time when only testing data
 #' @return dataframe with URL columns appended
 #' @noRd
-add_url_columns <- function(data, data_name, ind_df, generate_urls = TRUE) {
-  if (!generate_urls) {
-    return(
-      data |>
-        mutate(
-          TrendURL = NA,
-          DefinitionURL = NA,
-          CSVProfileUrlKey = NA,
-          ProfileURL = NA,
-          ProfNameLC = NA,
-          IndicatorNameLC = NA
-        )
-    )
-  }
-
+add_url_columns <- function(data, data_name, ind_df) {
   # Add fingertips links columns: trends and definitions
   fingertips_link_df <- fingertips_link(data = data, data_name)
 
@@ -1484,8 +1467,21 @@ add_url_columns <- function(data, data_name, ind_df, generate_urls = TRUE) {
 #' @param config_file character string, location of and name of config file to be use
 #'
 #' @noRd
-set_config <- function(config_nm = "config",
+set_config <- function(config_nm = "production",
                        config_file = "input/config.yaml") {
+  # error check config_nm
+  if (!is.character(config_nm)) {
+    rlang::abort("config_nm must be a character string",
+                 call. = FALSE)
+  }
+
+  # error check config_file name
+  if (((!is.character(config_file)) ||
+         (str_sub(config_file, -5) != ".yaml"))) {
+    rlang::abort('config_file must be a character string ending in ".yaml"',
+                 call. = FALSE)
+  }
+
   if (!file.exists(config_file)) {
     rlang::abort(paste("Configuration file does not exist:", config_file))
   }
@@ -1523,7 +1519,6 @@ set_header <- function(title = NULL,
                        org = NULL,
                        org_url = NULL,
                        logo_path = NULL) {
-
   # Check that healthtrendsfiles have been imported
   if (!dir.exists(path_wd("healthtrendsfiles"))) {
     stop(
@@ -1588,7 +1583,59 @@ set_header <- function(title = NULL,
       paste0(c(title_msg, org_msg, org_url_msg, logo_path_msg), collapse = "\n")
     )
   }
+}
 
+#------------------------------------------------------------------------------#
+#' Path to the saved Health trends data file
+#'
+#' `get_data_path` returns the location of the data file created by
+#' [get_data()]. The file is saved in the output folder set by `output_path`
+#' in the config file, alongside the rendered reports. Single source of truth
+#' for this path, used by `get_data` and `generate_reports`.
+#'
+#' @param data_name character string, file name of the data file. Defaults to
+#'   `data_name` in the config file (see `get_data_name`).
+#' @return character string, file path to the data file
+#' @noRd
+get_data_path <- function(data_name = get_data_name()) {
+  output_path <- config::get("output_path")
+  file.path(output_path, data_name)
+}
+
+#------------------------------------------------------------------------------#
+#' Get the dataset file name
+#'
+#' `get_data_name` reads `data_name` from the active config (set with
+#' `set_config()`). The config is the only place the dataset name is set, so
+#' [get_data()] saves to, and [generate_reports()] reads from, the same file.
+#' If `data_name` is not in the config, defaults to `"health_trends_data.rds"`.
+#'
+#' @return character string, file name of the `.rds` dataset, which is saved
+#'   in the output folder (`output_path` in the config)
+#' @noRd
+get_data_name <- function() {
+
+  data_name <- config::get("data_name")
+
+  # If data_name is not in the config, use the default
+  if (is.null(data_name)) {
+    data_name <- "health_trends_data.rds"
+  }
+
+  # must be a single file name (not a path) ending in .rds
+  if (!is.character(data_name) ||
+        length(data_name) != 1L ||
+        is.na(data_name) ||
+        str_sub(data_name, -4) != ".rds" ||
+        basename(data_name) != data_name) {
+    stop(
+      "`data_name` in the config file must be a single file name ending in ",
+      '".rds", e.g. "health_trends_data.rds".',
+      call. = FALSE
+    )
+  }
+
+  data_name
 }
 
 #------------------------------------------------------------------------------#
@@ -1604,6 +1651,36 @@ set_header <- function(title = NULL,
 area_type_lookup <- function() {
   tibble(
     prefix     = c("E92", "E12", "E06", "E08", "E09", "E10"),
-    AreaTypeID = c(15,    6,     502,   502,   502,   502)
+    AreaTypeID = c(15, 6, 502, 502, 502, 502)
   )
+}
+
+
+#------------------------------------------------------------------------------#
+#' Get area codes
+#'
+#' Returns the supplied area codes, or retrieves them from the config.
+#' If neither is available, defaults to England and all nine regions.
+#'
+#' @param area_codes Character vector of 9-character ONS area codes.
+#' Defaults to `NULL`.
+#'
+#' @return character vector of area codes
+get_area_codes <- function(area_codes = NULL) {
+
+  # If area codes is populated, return area codes
+  if (!is.null(area_codes)) {
+    return(area_codes)
+  }
+
+  area_codes <- config::get("area_codes")
+
+  # If area_codes is still NULL, default to England and all regions
+  if (is.null(area_codes)) {
+    area_codes <- c("E92000001", "E12000001", "E12000002", "E12000003",
+                    "E12000004", "E12000005", "E12000006", "E12000007",
+                    "E12000008", "E12000009")
+  }
+
+  area_codes
 }

@@ -5,8 +5,7 @@
 \title{Generate the Health trends in England reports}
 \usage{
 generate_reports(
-  area_codes = c("E92000001", "E12000001", "E12000002", "E12000003", "E12000004",
-    "E12000005", "E12000006", "E12000007", "E12000008", "E12000009"),
+  area_codes = NULL,
   refresh_data = TRUE,
   config_file = "input/config.yaml"
 )
@@ -15,22 +14,26 @@ generate_reports(
 \item{area_codes}{Character vector of 9-character ONS area codes. Upper
 tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 "E10") and statistical regions ("E12") are supported. England
-("E92000001") is always included. Defaults to England and the nine
-regions.}
+("E92000001") is always included. If \code{NULL} (the default), area codes are
+taken from the config file. If not specified there, defaults to England
+and the nine regions.}
 
 \item{refresh_data}{Logical. If \code{TRUE} (the default), pulls fresh data from
-the Fingertips API and saves it to
-\code{healthtrendsfiles/data/health_trends_data.rds}. If \code{FALSE}, reuses that
-file, which must already exist.}
+the Fingertips API with \code{\link[=get_data]{get_data()}} and saves it as \code{data_name} in the
+output folder (\code{output_path} in the config file). If \code{FALSE}, reuses that
+file, which must already exist. \code{data_name} is set in the config file and
+defaults to \code{"health_trends_data.rds"}.}
 
 \item{config_file}{Path to the config YAML file. Defaults to
-\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
+\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates. Area
+codes and the dataset file name (\code{data_name}) can be set in this file.}
 }
 \description{
 \code{generate_reports()} builds the Health trends in England (HtiE) HTML pages:
 an about page, an accessibility statement, and an overview page plus one
 details page per topic for England and each requested area. Pages are
-rendered with Quarto and written to \verb{output/<today's date>/}.
+rendered with Quarto and written to the output folder (\code{output_path} in the
+config file).
 }
 \details{
 A page that fails to render does not stop the run. Failed pages are listed

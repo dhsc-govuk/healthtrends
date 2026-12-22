@@ -59,10 +59,7 @@ test_that(
 
 data <- tibble(
   IndicatorID = sample(c(253, 20401, 90362), size = 100, replace = TRUE),
-  Sex = sample(c("Male", "Female", "Persons"),
-    size = 100,
-    replace = TRUE,
-    prob = c(0.4, 0.4, 0.2)
+  Sex = sample(c("Male", "Female", "Persons"), size = 100, replace = TRUE, prob = c(0.4, 0.4, 0.2)
   )
 )
 
@@ -576,7 +573,6 @@ test_that("creates expected folder structure", {
 
   expect_true(fs::dir_exists("healthtrendsfiles"))
   expect_true(fs::dir_exists("output"))
-  expect_true(fs::dir_exists("healthtrendsfiles/data"))
   expect_true(fs::dir_exists("healthtrendsfiles/Images"))
 })
 ## get_indicator_csv------------------------------------------------------------
@@ -779,7 +775,7 @@ test_that("get_indicator_csv lists the duplicated IDs in the error", {
 ### Synthesis data ----
 # Indicator CSV. IndicatorOrder is deliberately reversed for topic A so the
 # tests check that results are sorted, not just returned in input order.
-indicator_df <- tibble::tibble(
+ind_df <- tibble::tibble(
   IndicatorID = c(1, 2, 3, 4),
   TopicName = c("A", "A", "B", "C"),
   IndicatorOrder = c(2, 1, 1, 1),
@@ -792,7 +788,7 @@ indicator_df <- tibble::tibble(
 #   England (E92):        indicators 1, 2, 3, 4
 #   Regions (E12):        indicators 1, 2, 3 (in two regions)
 #   UTLAs (E06 and E09):  indicator 2 in E06000001, indicator 4 in E09000033
-indicators_data_file <- tempfile(fileext = ".rds")
+inds_data_file <- tempfile(fileext = ".rds")
 
 readr::write_rds(
   tibble::tibble(
@@ -807,7 +803,7 @@ readr::write_rds(
       "E06000001", "E06000001", "E09000033"
     )
   ),
-  indicators_data_file
+  inds_data_file
 )
 
 # England-only data file, for area types with no indicators
@@ -824,10 +820,10 @@ readr::write_rds(
 
 ### Tests: indicator data frame ----
 test_that("get_indicators returns England indicators in topic then indicator order", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   result <- get_indicators(
-    data_file = indicators_data_file,
+    data_file = inds_data_file,
     area_code = "E92000001"
   )
 
@@ -838,19 +834,19 @@ test_that("get_indicators returns England indicators in topic then indicator ord
 })
 
 test_that("get_indicators defaults to England", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   expect_equal(
-    get_indicators(data_file = indicators_data_file),
-    get_indicators(data_file = indicators_data_file, area_code = "E92000001")
+    get_indicators(data_file = inds_data_file),
+    get_indicators(data_file = inds_data_file, area_code = "E92000001")
   )
 })
 
 test_that("get_indicators returns region indicators with no duplicates", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   result <- get_indicators(
-    data_file = indicators_data_file,
+    data_file = inds_data_file,
     area_code = "E12000001"
   )
 
@@ -859,10 +855,10 @@ test_that("get_indicators returns region indicators with no duplicates", {
 })
 
 test_that("get_indicators returns UTLA indicators across all UTLA prefixes", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   result <- get_indicators(
-    data_file = indicators_data_file,
+    data_file = inds_data_file,
     area_code = "E06000001"
   )
 
@@ -873,18 +869,18 @@ test_that("get_indicators returns UTLA indicators across all UTLA prefixes", {
 test_that("get_indicators works at area type level, not area level", {
   # Current behaviour: any UTLA code returns the indicators available for
   # any UTLA in the data file, including codes not in the data at all.
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
-  e06 <- get_indicators(data_file = indicators_data_file, area_code = "E06000001")
-  e09 <- get_indicators(data_file = indicators_data_file, area_code = "E09000033")
-  e08 <- get_indicators(data_file = indicators_data_file, area_code = "E08000025")
+  e06 <- get_indicators(data_file = inds_data_file, area_code = "E06000001")
+  e09 <- get_indicators(data_file = inds_data_file, area_code = "E09000033")
+  e08 <- get_indicators(data_file = inds_data_file, area_code = "E08000025")
 
   expect_equal(e09, e06)
   expect_equal(e08, e06)
 })
 
 test_that("get_indicators returns an empty data frame when the area type has no data", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   result <- get_indicators(
     data_file = england_only_data_file,
@@ -899,11 +895,11 @@ test_that("get_indicators returns an empty data frame when the area type has no 
 
 ### Tests: topic_names = TRUE ----
 test_that("get_indicators returns unique topic names in topic order", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   expect_equal(
     get_indicators(
-      data_file = indicators_data_file,
+      data_file = inds_data_file,
       area_code = "E92000001",
       topic_names = TRUE
     ),
@@ -911,7 +907,7 @@ test_that("get_indicators returns unique topic names in topic order", {
   )
   expect_equal(
     get_indicators(
-      data_file = indicators_data_file,
+      data_file = inds_data_file,
       area_code = "E12000001",
       topic_names = TRUE
     ),
@@ -919,7 +915,7 @@ test_that("get_indicators returns unique topic names in topic order", {
   )
   expect_equal(
     get_indicators(
-      data_file = indicators_data_file,
+      data_file = inds_data_file,
       area_code = "E06000001",
       topic_names = TRUE
     ),
@@ -928,7 +924,7 @@ test_that("get_indicators returns unique topic names in topic order", {
 })
 
 test_that("get_indicators returns an empty vector when the area type has no topics", {
-  testthat::local_mocked_bindings(get_indicator_csv = function(...) indicator_df)
+  testthat::local_mocked_bindings(get_indicator_csv = function(...) ind_df)
 
   result <- get_indicators(
     data_file = england_only_data_file,
@@ -973,25 +969,51 @@ test_that("get_indicators errors when data_file does not exist", {
 
 test_that("get_indicators errors when topic_names is not a single TRUE or FALSE", {
   expect_error(
-    get_indicators(data_file = indicators_data_file, topic_names = "TRUE"),
+    get_indicators(data_file = inds_data_file, topic_names = "TRUE"),
     "`topic_names` must be TRUE or FALSE"
   )
   expect_error(
-    get_indicators(data_file = indicators_data_file, topic_names = NA),
+    get_indicators(data_file = inds_data_file, topic_names = NA),
     "`topic_names` must be TRUE or FALSE"
   )
   expect_error(
-    get_indicators(data_file = indicators_data_file, topic_names = c(TRUE, FALSE)),
+    get_indicators(data_file = inds_data_file, topic_names = c(TRUE, FALSE)),
     "`topic_names` must be TRUE or FALSE"
   )
 })
 
 ## set_config-------------------------------------------------------------------
 test_that(
+  "error if config name is not a string ",
+  {
+    expect_error(
+      set_config(config_nm = 1234),
+      "config_nm must be a character string"
+    )
+  }
+)
+
+test_that(
+  'error if config file is not a character string ending in ".yaml"',
+  {
+    expect_error(
+      set_config(config_file = 1234),
+      'config_file must be a character string ending in ".yaml"'
+    )
+
+    expect_error(
+      set_config(config_file = "not_a_yaml.csv"),
+      'config_file must be a character string ending in ".yaml"'
+    )
+  }
+)
+
+test_that(
   "error if config file doesn't exist",
   {
     expect_error(
-      set_config(config_file = "not_a_config.yaml")
+      set_config(config_file = "not_a_config.yaml"),
+      "Configuration file does not exist:"
     )
   }
 )
@@ -1001,7 +1023,7 @@ test_that(
   {
     expect_invisible(
       set_config(
-        config_nm = "config",
+        config_nm = "production",
         config_file = test_path("conf", "test-config.yaml")
       )
     )
@@ -1013,7 +1035,7 @@ test_that(
 
     expect_identical(
       Sys.getenv("R_CONFIG_ACTIVE"),
-      "config"
+      "production"
     )
   }
 )
@@ -1132,7 +1154,7 @@ all_data <- tibble::tribble(
   100005,       "E12000006",  "Persons"
 )
 
-indicator_df <- tibble::tribble(
+ind_df <- tibble::tribble(
   ~IndicatorID, ~TopicName, ~IndicatorOrder, ~TopicOrder,
   100001,       "Topic 1",  1,               1,
   100002,       "Topic 1",  2,               1,
@@ -1142,9 +1164,9 @@ indicator_df <- tibble::tribble(
   100006,       "Topic 4",  6,               4
 )
 
-run_get_area_indicators <- function(area_code) {
+run_get_area_inds <- function(area_code) {
   testthat::local_mocked_bindings(
-    get_indicator_csv = function(as_df) indicator_df
+    get_indicator_csv = function(as_df) ind_df
   )
 
   get_area_indicators(
@@ -1153,33 +1175,33 @@ run_get_area_indicators <- function(area_code) {
   )
 }
 
-area_indicators <- run_get_area_indicators(
+area_inds <- run_get_area_inds(
   area_code = "E12000006"
 )
 
 test_that("get_area_indicators returns a data frame", {
-  expect_s3_class(area_indicators, "data.frame")
-  expect_gt(nrow(area_indicators), 0)
+  expect_s3_class(area_inds, "data.frame")
+  expect_gt(nrow(area_inds), 0)
 })
 
 test_that("get_area_indicators returns expected columns", {
   expected_cols <- c("IndicatorID", "TopicName")
 
-  expect_named(area_indicators, expected_cols)
+  expect_named(area_inds, expected_cols)
 })
 
 test_that("get_area_indicators selects indicators for the requested area", {
   expect_equal(
-    area_indicators$IndicatorID,
+    area_inds$IndicatorID,
     c(100001, 100002, 100003, 100005)
   )
 })
 
 
 # get_spotlight_df -------------------------------------------------------------
-run_get_spotlight_df <- function(area_code, mock_area_indicators) {
+run_get_spotlight_df <- function(area_code, mock_area_inds) {
   testthat::local_mocked_bindings(
-    get_area_indicators = function(all_data, area_code) mock_area_indicators
+    get_area_indicators = function(all_data, area_code) mock_area_inds
   )
 
   get_spotlight_df(
@@ -1191,7 +1213,7 @@ run_get_spotlight_df <- function(area_code, mock_area_indicators) {
 
 spotlight_df <- run_get_spotlight_df(
   area_code = "E12000006",
-  mock_area_indicators = area_indicators
+  mock_area_inds = area_inds
 )
 
 test_that("get_spotlight_df returns a data frame", {
@@ -1223,5 +1245,151 @@ test_that("get_spotlight_df selects one indicator per topic", {
   expect_equal(
     n_distinct(spotlight_df$IndicatorID),
     n_distinct(spotlight_df$TopicName)
+  )
+})
+
+
+# get_data_path ----------------------------------------------------------------
+test_that("get_data_path builds the path from output_path in config", {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      expect_equal(value, "output_path")
+      "output/2026-11-26"
+    },
+    .package = "config"
+  )
+
+  expect_equal(
+    get_data_path("my_data.rds"),
+    file.path("output/2026-11-26", "my_data.rds")
+  )
+})
+
+# get_data_path() also reads data_name from the config (via get_data_name()),
+# so these mocks answer per setting. data_name = NULL means "not in config".
+test_that("get_data_path defaults to health_trends_data.rds when data_name is not in config", {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      switch(value, output_path = "output", data_name = NULL)
+    },
+    .package = "config"
+  )
+
+  expect_equal(
+    get_data_path(),
+    file.path("output", "health_trends_data.rds")
+  )
+})
+
+test_that("get_data_path no longer points at healthtrendsfiles/data", {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      switch(value, output_path = "output", data_name = NULL)
+    },
+    .package = "config"
+  )
+
+  expect_no_match(get_data_path(), "healthtrendsfiles")
+})
+
+test_that("get_data_path uses data_name from config by default", {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      switch(value, output_path = "output", data_name = "test_data.rds")
+    },
+    .package = "config"
+  )
+
+  expect_equal(
+    get_data_path(),
+    file.path("output", "test_data.rds")
+  )
+})
+
+
+# get_data_name ----------------------------------------------------------------
+# Mock config::get() to return a given data_name. NULL means "not in config".
+mock_data_name <- function(data_name, env = parent.frame()) {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      switch(value, data_name = data_name)
+    },
+    .package = "config",
+    .env = env
+  )
+}
+
+test_that("get_data_name returns data_name from config", {
+  mock_data_name("test_data.rds")
+
+  expect_equal(get_data_name(), "test_data.rds")
+})
+
+test_that("get_data_name defaults to health_trends_data.rds when not in config", {
+  mock_data_name(NULL)
+
+  expect_equal(get_data_name(), "health_trends_data.rds")
+})
+
+test_that("get_data_name errors when data_name does not end in .rds", {
+  mock_data_name("test_data.csv")
+
+  expect_error(get_data_name(), "must be a single file name ending in")
+})
+
+test_that("get_data_name errors when data_name is a path", {
+  mock_data_name("data/test_data.rds")
+
+  expect_error(get_data_name(), "must be a single file name ending in")
+})
+
+test_that("get_data_name errors when data_name has more than one value", {
+  mock_data_name(c("a.rds", "b.rds"))
+
+  expect_error(get_data_name(), "must be a single file name ending in")
+})
+
+
+# get_area_codes----------------------------------------------------------------
+test_that("get_area_codes returns supplied area codes", {
+  area_codes <- c("E92000001", "E12000001")
+
+  expect_equal(
+    get_area_codes(area_codes),
+    area_codes
+  )
+})
+
+test_that("get_area_codes retrieves area codes from config, when none supplied", {
+  # use active test-config configuration
+  expected <- config::get("area_codes")
+
+  expect_equal(
+    get_area_codes(),
+    expected
+  )
+})
+
+test_that("get_area_codes defaults to England and regions, when input and config are NULL", {
+  # ensure configuration is restored after testing
+  withr::local_envvar(
+    R_CONFIG_FILE = Sys.getenv("R_CONFIG_FILE"),
+    R_CONFIG_ACTIVE = Sys.getenv("R_CONFIG_ACTIVE")
+  )
+
+  set_config(
+    config_nm = "no_area_codes",
+    config_file = test_path("conf", "test-config.yaml")
+  )
+
+  expected <- c(
+    "E92000001", "E12000001", "E12000002", "E12000003",
+    "E12000004", "E12000005", "E12000006", "E12000007",
+    "E12000008", "E12000009"
+  )
+
+  expect_equal(
+    get_area_codes(),
+    expected
   )
 })
