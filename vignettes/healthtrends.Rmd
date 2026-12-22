@@ -182,7 +182,7 @@ If you call `generate_reports()` without specifying `area_codes`, the function
 first checks the config file. If no area codes are found, it defaults to
 England and the nine statistical regions.
 
-**Note: By default, running `get_data()` or `generate_reports()` overwrites
+**Note**: By default, running `get_data()` or `generate_reports()` overwrites
 existing output files with the same names.
 
 ## Choosing area codes
