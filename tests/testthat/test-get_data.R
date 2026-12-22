@@ -825,3 +825,13 @@ test_that("a warning is raised listing affected indicators", {
     "do NOT have complete regional data"
   )
 })
+
+
+# ---------------------------------------------------------------------------- #
+# GET DATA ARGUMENTS ----
+# ---------------------------------------------------------------------------- #
+
+# The dataset file name is set by data_name in the config, not an argument
+test_that("get_data() does not have a data_name argument", {
+  expect_false("data_name" %in% names(formals(get_data)))
+})

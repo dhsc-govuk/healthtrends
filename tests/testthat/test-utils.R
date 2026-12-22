@@ -1292,6 +1292,63 @@ test_that("get_data_path no longer points at healthtrendsfiles/data", {
   expect_no_match(get_data_path(), "healthtrendsfiles")
 })
 
+test_that("get_data_path uses data_name from config by default", {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      switch(value, output_path = "output", data_name = "test_data.rds")
+    },
+    .package = "config"
+  )
+
+  expect_equal(
+    get_data_path(),
+    file.path("output", "test_data.rds")
+  )
+})
+
+
+# get_data_name ----------------------------------------------------------------
+# Mock config::get() to return a given data_name. NULL means "not in config".
+mock_data_name <- function(data_name, env = parent.frame()) {
+  testthat::local_mocked_bindings(
+    get = function(value, ...) {
+      switch(value, data_name = data_name)
+    },
+    .package = "config",
+    .env = env
+  )
+}
+
+test_that("get_data_name returns data_name from config", {
+  mock_data_name("test_data.rds")
+
+  expect_equal(get_data_name(), "test_data.rds")
+})
+
+test_that("get_data_name defaults to health_trends_data.rds when not in config", {
+  mock_data_name(NULL)
+
+  expect_equal(get_data_name(), "health_trends_data.rds")
+})
+
+test_that("get_data_name errors when data_name does not end in .rds", {
+  mock_data_name("test_data.csv")
+
+  expect_error(get_data_name(), "must be a single file name ending in")
+})
+
+test_that("get_data_name errors when data_name is a path", {
+  mock_data_name("data/test_data.rds")
+
+  expect_error(get_data_name(), "must be a single file name ending in")
+})
+
+test_that("get_data_name errors when data_name has more than one value", {
+  mock_data_name(c("a.rds", "b.rds"))
+
+  expect_error(get_data_name(), "must be a single file name ending in")
+})
+
 
 # get_area_codes----------------------------------------------------------------
 test_that("get_area_codes returns supplied area codes", {

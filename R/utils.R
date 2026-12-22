@@ -645,7 +645,7 @@ fingertips_link <- function(data, data_name) {
   # filter for profiles used in HtiE data
   link_df <- distinct_link_df |>
     left_join(url_prof_df,
-      by = join_by("IndicatorID", "OwnerProfileName" == "ProfileName")
+              by = join_by("IndicatorID", "OwnerProfileName" == "ProfileName")
     )
 
   # beginning of url
@@ -840,7 +840,7 @@ lowercase_except_acronyms <- function(text) {
       # two or more consecutive capital letters or capital letters separated
       # by dots
     } else if (str_detect(w, "[A-Z]{2,}") ||
-                 str_detect(w, "([A-Z]\\.){2,}")) {
+               str_detect(w, "([A-Z]\\.){2,}")) {
       processed_word <- w
       # include acronym warning
       warning(
@@ -978,7 +978,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
                            topic_names = FALSE) {
   # Validate arguments
   if (!is.character(data_file) ||
-        length(data_file) != 1L || is.na(data_file)) {
+      length(data_file) != 1L || is.na(data_file)) {
     rlang::abort("`data_file` must be a single character string.")
   }
 
@@ -991,7 +991,7 @@ get_indicators <- function(data_file = "health_trends_data.rds",
   }
 
   if (!is.logical(topic_names) ||
-        length(topic_names) != 1L || is.na(topic_names)) {
+      length(topic_names) != 1L || is.na(topic_names)) {
     rlang::abort("`topic_names` must be TRUE or FALSE.")
   }
 
@@ -1220,8 +1220,8 @@ data_table <- function(ind_data, area_code, area_name, n_sex) {
       )
 
     names(table) <- ifelse(names(table) %in% "Value",
-      paste0(area_name, " Value"),
-      names(table)
+                           paste0(area_name, " Value"),
+                           names(table)
     )
   }
 
@@ -1477,7 +1477,7 @@ set_config <- function(config_nm = "production",
 
   # error check config_file name
   if (((!is.character(config_file)) ||
-         (str_sub(config_file, -5) != ".yaml"))) {
+       (str_sub(config_file, -5) != ".yaml"))) {
     rlang::abort('config_file must be a character string ending in ".yaml"',
                  call. = FALSE)
   }
@@ -1606,7 +1606,7 @@ get_data_path <- function(data_name = get_data_name()) {
 #' Get the dataset file name
 #'
 #' `get_data_name` reads `data_name` from the active config (set with
-#' [set_config()]). The config is the only place the dataset name is set, so
+#' `set_config()`). The config is the only place the dataset name is set, so
 #' [get_data()] saves to, and [generate_reports()] reads from, the same file.
 #' If `data_name` is not in the config, defaults to `"health_trends_data.rds"`.
 #'
@@ -1624,10 +1624,10 @@ get_data_name <- function() {
 
   # must be a single file name (not a path) ending in .rds
   if (!is.character(data_name) ||
-        length(data_name) != 1L ||
-        is.na(data_name) ||
-        str_sub(data_name, -4) != ".rds" ||
-        basename(data_name) != data_name) {
+      length(data_name) != 1L ||
+      is.na(data_name) ||
+      str_sub(data_name, -4) != ".rds" ||
+      basename(data_name) != data_name) {
     stop(
       "`data_name` in the config file must be a single file name ending in ",
       '".rds", e.g. "health_trends_data.rds".',
