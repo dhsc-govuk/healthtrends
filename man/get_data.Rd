@@ -4,24 +4,19 @@
 \alias{get_data}
 \title{Get Health trends data from Fingertips}
 \usage{
-get_data(
-  area_codes = NULL,
-  data_name = "health_trends_data.rds",
-  config_file = "input/config.yaml"
-)
+get_data(area_codes = NULL, config_file = "input/config.yaml")
 }
 \arguments{
 \item{area_codes}{Character vector of 9-character ONS area codes. Upper
 tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 "E10") and statistical regions ("E12") are supported. England
-("E92000001") is always included. If not specified, defaults to England
+("E92000001") is always included. If \code{NULL} (the default), area codes are
+taken from the config file. If not specified there, defaults to England
 and the nine regions.}
 
-\item{data_name}{File name for the saved \code{.rds} file. Defaults to
-\code{"health_trends_data.rds"}.}
-
 \item{config_file}{Path to the config YAML file. Defaults to
-\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
+\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates. The
+dataset file name is read from \code{data_name} in this file.}
 }
 \value{
 A data frame with one row per indicator, area, sex and time period,
@@ -34,7 +29,13 @@ It can also be assigned to an object in R for further use.
 specification CSV from the Fingertips API, for England and the requested
 areas. It applies the HtiE filtering rules, adds Fingertips link columns
 and saves the result to \verb{<output_path>/<data_name>}, where \code{output_path}
-is set in the config file.
+and \code{data_name} are set in the config file.
+}
+\details{
+The file name is set only by \code{data_name} in the config file (see
+\code{config_file}). If \code{data_name} is not set there, the default
+\code{"health_trends_data.rds"} is used. \code{\link[=generate_reports]{generate_reports()}} reads the same
+setting, so both functions always use the same dataset.
 }
 \examples{
 \dontrun{

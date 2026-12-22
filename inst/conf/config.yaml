@@ -21,6 +21,9 @@ production:
       - "E12000007"
       - "E12000008"
       - "E12000009"
+  # dataset file name, saved in the output folder (output_path). Must end in
+  # .rds. Used by both get_data() and generate_reports().
+  data_name: "health_trends_data.rds"
   # internal
   base_url: "../"
   api_url: "https://fingertips.phe.org.uk/api/"

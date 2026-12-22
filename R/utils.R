@@ -1593,12 +1593,49 @@ set_header <- function(title = NULL,
 #' in the config file, alongside the rendered reports. Single source of truth
 #' for this path, used by `get_data` and `generate_reports`.
 #'
-#' @param data_name character string, file name of the data file
+#' @param data_name character string, file name of the data file. Defaults to
+#'   `data_name` in the config file (see `get_data_name`).
 #' @return character string, file path to the data file
 #' @noRd
-get_data_path <- function(data_name = "health_trends_data.rds") {
+get_data_path <- function(data_name = get_data_name()) {
   output_path <- config::get("output_path")
   file.path(output_path, data_name)
+}
+
+#------------------------------------------------------------------------------#
+#' Get the dataset file name
+#'
+#' `get_data_name` reads `data_name` from the active config (set with
+#' `set_config()`). The config is the only place the dataset name is set, so
+#' [get_data()] saves to, and [generate_reports()] reads from, the same file.
+#' If `data_name` is not in the config, defaults to `"health_trends_data.rds"`.
+#'
+#' @return character string, file name of the `.rds` dataset, which is saved
+#'   in the output folder (`output_path` in the config)
+#' @noRd
+get_data_name <- function() {
+
+  data_name <- config::get("data_name")
+
+  # If data_name is not in the config, use the default
+  if (is.null(data_name)) {
+    data_name <- "health_trends_data.rds"
+  }
+
+  # must be a single file name (not a path) ending in .rds
+  if (!is.character(data_name) ||
+        length(data_name) != 1L ||
+        is.na(data_name) ||
+        str_sub(data_name, -4) != ".rds" ||
+        basename(data_name) != data_name) {
+    stop(
+      "`data_name` in the config file must be a single file name ending in ",
+      '".rds", e.g. "health_trends_data.rds".',
+      call. = FALSE
+    )
+  }
+
+  data_name
 }
 
 #------------------------------------------------------------------------------#

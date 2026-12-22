@@ -14,18 +14,19 @@ generate_reports(
 \item{area_codes}{Character vector of 9-character ONS area codes. Upper
 tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 "E10") and statistical regions ("E12") are supported. England
-("E92000001") is always included. Defaults to England and the nine
-regions. If \code{NULL}, area codes are taken
-from the config file. If not specified there, defaults to England
+("E92000001") is always included. If \code{NULL} (the default), area codes are
+taken from the config file. If not specified there, defaults to England
 and the nine regions.}
 
 \item{refresh_data}{Logical. If \code{TRUE} (the default), pulls fresh data from
-the Fingertips API and saves it as \code{health_trends_data.rds} in the output
-folder (\code{output_path} in the config file). If \code{FALSE}, reuses that file,
-which must already exist.}
+the Fingertips API with \code{\link[=get_data]{get_data()}} and saves it as \code{data_name} in the
+output folder (\code{output_path} in the config file). If \code{FALSE}, reuses that
+file, which must already exist. \code{data_name} is set in the config file and
+defaults to \code{"health_trends_data.rds"}.}
 
 \item{config_file}{Path to the config YAML file. Defaults to
-\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates.}
+\code{"input/config.yaml"}, which \code{\link[=import_healthtrends_files]{import_healthtrends_files()}} creates. Area
+codes and the dataset file name (\code{data_name}) can be set in this file.}
 }
 \description{
 \code{generate_reports()} builds the Health trends in England (HtiE) HTML pages:

@@ -91,17 +91,22 @@ remove_incomplete_region_data <- function(data) {
 #' specification CSV from the Fingertips API, for England and the requested
 #' areas. It applies the HtiE filtering rules, adds Fingertips link columns
 #' and saves the result to `<output_path>/<data_name>`, where `output_path`
-#' is set in the config file.
+#' and `data_name` are set in the config file.
+#'
+#' The file name is set only by `data_name` in the config file (see
+#' `config_file`). If `data_name` is not set there, the default
+#' `"health_trends_data.rds"` is used. [generate_reports()] reads the same
+#' setting, so both functions always use the same dataset.
 #'
 #' @param area_codes Character vector of 9-character ONS area codes. Upper
 #'   tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 #'   "E10") and statistical regions ("E12") are supported. England
-#'   ("E92000001") is always included. If not specified, defaults to England
+#'   ("E92000001") is always included. If `NULL` (the default), area codes are
+#'   taken from the config file. If not specified there, defaults to England
 #'   and the nine regions.
-#' @param data_name File name for the saved `.rds` file. Defaults to
-#'   `"health_trends_data.rds"`.
 #' @param config_file Path to the config YAML file. Defaults to
-#' `"input/config.yaml"`, which [import_healthtrends_files()] creates.
+#'   `"input/config.yaml"`, which [import_healthtrends_files()] creates. The
+#'   dataset file name is read from `data_name` in this file.
 #'
 #' @return A data frame with one row per indicator, area, sex and time period,
 #' containing values, confidence limits, indicator metadata and Fingertips
@@ -115,7 +120,6 @@ remove_incomplete_region_data <- function(data) {
 #' }
 #' @export
 get_data <- function(area_codes = NULL,
-                     data_name = "health_trends_data.rds",
                      config_file = "input/config.yaml") {
   # ---- Setup ----
   # set config for session
@@ -124,12 +128,8 @@ get_data <- function(area_codes = NULL,
   # Get area codes from input, config, or defaults
   area_codes <- get_area_codes(area_codes)
 
-  # error check for data_name
-  if (((!is.character(data_name)) ||
-         (str_sub(data_name, -4) != ".rds"))) {
-    stop('data_name must be a character string ending in ".rds"',
-         call. = FALSE)
-  }
+  # Get dataset file name from config, or default
+  data_name <- get_data_name()
 
   # Force England to be included
   if (!("E92000001" %in% area_codes)) {

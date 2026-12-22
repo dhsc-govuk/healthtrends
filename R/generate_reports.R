@@ -195,16 +195,17 @@ fix_root_page_links <- function(html_path) {
 #' @param area_codes Character vector of 9-character ONS area codes. Upper
 #'   tier local authorities (2023 boundaries; prefixes "E06", "E08", "E09",
 #'   "E10") and statistical regions ("E12") are supported. England
-#'   ("E92000001") is always included. Defaults to England and the nine
-#'   regions. If `NULL`, area codes are taken
-#'   from the config file. If not specified there, defaults to England
+#'   ("E92000001") is always included. If `NULL` (the default), area codes are
+#'   taken from the config file. If not specified there, defaults to England
 #'   and the nine regions.
 #' @param refresh_data Logical. If `TRUE` (the default), pulls fresh data from
-#'   the Fingertips API and saves it as `health_trends_data.rds` in the output
-#'   folder (`output_path` in the config file). If `FALSE`, reuses that file,
-#'   which must already exist.
+#'   the Fingertips API with [get_data()] and saves it as `data_name` in the
+#'   output folder (`output_path` in the config file). If `FALSE`, reuses that
+#'   file, which must already exist. `data_name` is set in the config file and
+#'   defaults to `"health_trends_data.rds"`.
 #' @param config_file Path to the config YAML file. Defaults to
-#'   `"input/config.yaml"`, which [import_healthtrends_files()] creates.
+#'   `"input/config.yaml"`, which [import_healthtrends_files()] creates. Area
+#'   codes and the dataset file name (`data_name`) can be set in this file.
 #'
 #' @seealso [import_healthtrends_files()] to set up the working directory,
 #'   [set_header()] to customise the page header.
@@ -344,22 +345,28 @@ generate_reports <- function(
 
   dir_create(output_path)
 
-  data_name <- "health_trends_data.rds"
+  # Get dataset file name from config, or default
+  data_name <- get_data_name()
 
   # check data exists or create data
   if (!refresh_data && !file.exists(get_data_path(data_name))) {
     rlang::abort(
-      "Dataset does not exist. Set `refresh_data = TRUE` to create it."
+      paste0(
+        "Dataset `", get_data_path(data_name), "` does not exist. ",
+        "Set `refresh_data = TRUE` to create it, or check `data_name` and ",
+        "`output_path` in the config file."
+      )
     )
   }
 
   area_codes <- c("E92000001", area_codes[area_codes != "E92000001"])
 
   if (refresh_data) {
-    # get all_data and save as an rds file
+    # get all_data and save as an rds file. Pass config_file on so get_data()
+    # uses the same config (and so the same data_name) as this run.
     get_data(
       area_codes = area_codes,
-      data_name = data_name
+      config_file = config_file
     )
   }
 
